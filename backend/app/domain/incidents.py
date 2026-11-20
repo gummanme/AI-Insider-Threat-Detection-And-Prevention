@@ -30,6 +30,16 @@ class Resolution(StrEnum):
 
 ACTIVE = frozenset({IncidentStatus.OPEN, IncidentStatus.ACKNOWLEDGED, IncidentStatus.INVESTIGATING})
 
+# Phase D2: what resolving an incident does to its OPEN alerts (alert status, feedback label for the model).
+# Risk scores and enforcement actions are never changed by a resolution.
+RESOLUTION_EFFECTS: dict[Resolution, tuple[str | None, str | None]] = {
+    Resolution.TRUE_POSITIVE: ("contained", None),
+    Resolution.FALSE_POSITIVE: ("dismissed", "false_positive"),
+    Resolution.BENIGN: ("dismissed", "benign"),
+    Resolution.DUPLICATE: ("dismissed", None),
+    Resolution.INCONCLUSIVE: (None, None),
+}
+
 TRANSITIONS: dict[IncidentStatus, frozenset[IncidentStatus]] = {
     IncidentStatus.OPEN: frozenset({IncidentStatus.ACKNOWLEDGED, IncidentStatus.INVESTIGATING, IncidentStatus.RESOLVED}),
     IncidentStatus.ACKNOWLEDGED: frozenset({IncidentStatus.INVESTIGATING, IncidentStatus.RESOLVED}),

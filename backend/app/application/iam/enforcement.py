@@ -22,11 +22,11 @@ from backend.app.application.iam.serializers import action_dict, alert_dict
 from backend.app.domain.iam.clock import utcnow
 from backend.app.domain.iam.entities import Conflict, Forbidden, NotFound, Operator, SYSTEM_ACTOR
 from backend.app.domain.iam.enums import (
-    DISRUPTIVE_ACTIONS, ActionStatus, ActionType, AlertStatus, Severity, SocRole,
+    DISRUPTIVE_ACTIONS, AccountState, ActionStatus, ActionType, AlertStatus, Severity, SocRole,
 )
 from backend.app.infrastructure.iam.container import IamContainer
 from backend.app.infrastructure.iam.db_models import (
-    ActionApproval, EnforcementAction, FalsePositiveFeedback, OrgUser, SocAlert, UserBaseline,
+    ActionApproval, EnforcementAction, FalsePositiveFeedback, OrgUser, SocAlert, UserBaseline, UserRestriction,
 )
 
 logger = structlog.get_logger("app.iam.enforcement")
@@ -368,6 +368,48 @@ class EnforcementService:
                 automatic=True, detail={"action_id": row.id, "type": row.action_type})
             await self.c.emit("action.updated", action_dict(row))
         return len(rows)
+
+    async def restore_expired_lock_states(self, session) -> list[dict[str, Any]]:
+        """Phase D2: an account put into `restricted` only by account locks that have all EXPIRED goes back to the
+        state the lock replaced. Anything else that still holds the account (an active restrict_resources, an
+        unexpired lock, a suspension) leaves it as it is. Idempotent; every restoration is audited.
+        It never touches risk scores, other restrictions or the enforcement actions' status."""
+        now = utcnow()
+        users = (await session.execute(select(OrgUser).where(
+            OrgUser.account_state == AccountState.RESTRICTED.value))).scalars().all()
+        restored: list[dict[str, Any]] = []
+        for user in users:
+            acts = (await session.execute(select(EnforcementAction).where(
+                EnforcementAction.user_id == user.user_id,
+                EnforcementAction.status == ActionStatus.EXECUTED.value).order_by(EnforcementAction.id))).scalars().all()
+            setters = [a for a in acts if (a.previous_state or {}).get("state_changed")
+                       and (a.previous_state or {}).get("set_state") == AccountState.RESTRICTED.value]
+            if not setters:
+                continue                      # restricted for a reason this rule does not own: leave it
+            holding = []
+            for a in setters:
+                if a.action_type != ActionType.LOCK_ACCOUNT.value:
+                    holding.append(a.id)
+                    continue
+                rids = (a.previous_state or {}).get("restriction_ids") or []
+                rows = (await session.execute(select(UserRestriction).where(UserRestriction.id.in_(rids)))).scalars().all() if rids else []
+                expired = bool(rows) and all((not r.active) and r.expires_at is not None and r.expires_at <= now for r in rows)
+                if not expired:
+                    holding.append(a.id)
+            if holding:
+                continue
+            last = setters[-1]
+            back_to = (last.previous_state or {}).get("account_state") or AccountState.ACTIVE.value
+            user.account_state = back_to
+            for a in setters:
+                a.result = {**(a.result or {}), "lock_expired_state_restored_at": now.isoformat()}
+            item = {"user": user.user_id, "from": AccountState.RESTRICTED.value, "to": back_to,
+                    "expired_lock_actions": [a.id for a in setters]}
+            await self.c.audit.append(session, event_type="enforcement.lock_expired", subject=user.user_id,
+                                      rule="lock_expiry", automatic=True, detail=item)
+            restored.append(item)
+            logger.info("expired lock: account state restored", **item)
+        return restored
 
     async def count_executed(self, session) -> int:
         return int((await session.execute(select(func.count()).select_from(EnforcementAction).where(

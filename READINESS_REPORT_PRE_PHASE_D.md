@@ -188,3 +188,77 @@ AMJ0297 state), M3 (alert ↔ incident link), M4 (incident false-positive feedba
 
 **Note:** Docker Desktop stopped by itself once during D1 (no error logged; PostgreSQL ran a short crash recovery).
 After a restart, all 17 tables still matched the post-move fingerprint.
+
+**D2 (done, not committed):**
+
+**What changed:**
+* **Expired locks restore the account state.** The sweeper returns an account from `restricted` to its previous state
+  only when every action that set `restricted` is an account lock whose restrictions have all expired. An active
+  `restrict_resources`, an unexpired lock, a suspension or an unknown cause leaves the account unchanged. The step is
+  idempotent and audited (`enforcement.lock_expired`); the lock action keeps status `executed` and gains a
+  `lock_expired_state_restored_at` note.
+* **Alerts carry `incident_id`** in `/soc/alerts`, `/soc/alerts/{id}`, `/api/alerts` and the incident detail.
+* **Resolving an incident propagates to its OPEN alerts** and records model feedback:
+
+  | Resolution | Alert status | Feedback label |
+  |---|---|---|
+  | true positive | contained | none |
+  | false positive | dismissed | `false_positive` |
+  | benign | dismissed | `benign` |
+  | duplicate | dismissed | none |
+  | inconclusive | unchanged | none |
+
+* **The resolution never changes risk or enforcement.** Feedback is not duplicated per alert and label. A second
+  resolution is refused (409). Reopening puts back the alert statuses the resolution changed and keeps the feedback as
+  history. Everything is recorded on the incident timeline and in the audit log.
+
+**Tests:** 228 backend tests pass (16 new in `test_d2_lifecycle.py`). One C3 test was updated, because resolving now
+intentionally sets the alert status.
+
+**Live effect:**
+* As soon as the code was saved (the backend auto-reloads), the sweeper restored **AMJ0297** from `restricted` to
+  `active` (18:15:05, audit seq 2760). It is the only account changed: recomputing with AMJ0297 as `restricted`
+  reproduces the pre-D0 `org_users` fingerprint exactly.
+* `accounts_restricted` is now 0. All 30 genuine alerts link to their incidents; none of the 56 test alerts does.
+* No incident was resolved on the live system.
+* Backup after D2: `db_backups/2026-11-20_post_d2/`.
+
+**Audit-chain finding (not caused by D2, not changed):** `/soc/audit/verify` now reports
+`gap in sequence (row deleted?)` at seq 2759, because entry 2726 is followed by 2759. Investigation shows:
+* entry 2759 stores entry 2726's hash as its `prev_hash`;
+* the whole chain has **0 hash-link breaks** and exactly one gap of 32;
+* PostgreSQL logged "not properly shut down; automatic recovery" at 18:05:00, from the unexpected Docker stop. After a
+  crash PostgreSQL skips up to 32 pre-allocated sequence values.
+
+So **no entry is missing**; the verifier's strict seq-gap rule produces a false alarm after a crash.
+
+**Proposed fix (needs your approval):** report gaps separately and judge integrity on the hash links, which already
+detect any deletion. It changes audit-verification semantics, so it was not made as part of D2.
+
+**Audit verifier fix (done, not committed):** `AuditService.verify_chain` no longer fails on a gap in sequence
+*numbers* alone.
+
+**What still makes the chain invalid:**
+* sequence numbers that are not strictly increasing;
+* a first entry that does not link to the genesis hash;
+* an entry whose `prev_hash` is not the hash of the preceding **existing** entry (deleted, inserted, reordered, or
+  rewritten together with its own hash);
+* content that does not reproduce its hash (any edited entry, including the last).
+
+**What is reported:**
+* every gap, in `sequence_gaps`;
+* `first_seq`, `last_seq` and `head_hash`, so the chain head can be compared with an external copy. Deleting the
+  newest entries cannot be seen from inside the table, as before.
+
+**Tests:** 240 backend tests pass (12 new in `test_audit_sequence_gaps.py`):
+* a valid chain, a valid chain with a gap, several gaps;
+* a deleted middle entry, including one next to a legitimate gap;
+* modified middle and final entries;
+* a broken `prev_hash` with the row's own hash recomputed;
+* removed first entries and reordered entries;
+* the verify endpoint.
+
+The existing deletion test now asserts detection through the hash link instead of the numbering.
+
+**Live, verified read-only** (`SET TRANSACTION READ ONLY`, entry count unchanged): `ok=True`, 1,492 entries checked
+(seq 1238–2761), one reported gap 2726 → 2759 (32 numbers). No audit entry, sequence or record was modified.

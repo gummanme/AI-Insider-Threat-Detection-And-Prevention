@@ -50,6 +50,13 @@ class ChainReport:
     checked: int
     first_bad_seq: int | None = None
     problem: str = ""
+    # Numbering gaps between consecutive EXISTING entries whose hash links are intact (e.g. PostgreSQL skips up to
+    # 32 pre-allocated sequence values after a crash). Reported, never silently dropped; they do not by themselves
+    # make the chain invalid, because a deleted entry always breaks the next entry's prev_hash link.
+    sequence_gaps: list[dict[str, int]] | None = None
+    first_seq: int | None = None
+    last_seq: int | None = None
+    head_hash: str | None = None          # hash of the final entry: compare with a stored copy to detect truncation
 
 
 class AuditService:
@@ -87,18 +94,42 @@ class AuditService:
         return row
 
     async def verify_chain(self, session: AsyncSession) -> ChainReport:
+        """Recompute the chain in seq order. Invalid (ok=False) when:
+          * sequence numbers are not strictly increasing;
+          * the first entry does not link to the genesis hash;
+          * an entry's prev_hash is not the hash of the preceding EXISTING entry (an entry was deleted, inserted,
+            reordered, or rewritten together with its own hash);
+          * an entry's content does not reproduce its stored hash (edited entry, including the final one).
+        A gap in the sequence NUMBERS alone is not an error: PostgreSQL sequences may skip values (crash recovery,
+        rolled-back transactions). Every gap is reported in `sequence_gaps`. Deleting an entry is still detected,
+        because the entry after it no longer links to its predecessor. Deleting the newest entries (truncation) cannot
+        be seen from inside the table; compare `head_hash` / `last_seq` with an externally stored copy for that."""
         prev = GENESIS_HASH
         checked = 0
-        expected_seq: int | None = None
+        prev_seq: int | None = None
+        first_seq: int | None = None
+        gaps: list[dict[str, int]] = []
+
+        def report(ok: bool, bad: int | None = None, problem: str = "") -> ChainReport:
+            return ChainReport(ok, checked, bad, problem, sequence_gaps=gaps, first_seq=first_seq,
+                               last_seq=prev_seq, head_hash=prev if checked else None)
+
         result = await session.stream_scalars(select(AuditLogEntry).order_by(AuditLogEntry.seq))
         async for row in result:
             checked += 1
-            if expected_seq is not None and row.seq != expected_seq:
-                return ChainReport(False, checked, row.seq, "gap in sequence (row deleted?)")
-            expected_seq = row.seq + 1
+            if first_seq is None:
+                first_seq = row.seq
+            if prev_seq is not None:
+                if row.seq <= prev_seq:
+                    return report(False, row.seq, "sequence numbers are not strictly increasing")
+                if row.seq != prev_seq + 1:
+                    gaps.append({"after_seq": prev_seq, "next_seq": row.seq, "missing_numbers": row.seq - prev_seq - 1})
             if row.prev_hash != prev:
-                return ChainReport(False, checked, row.seq, "prev_hash does not match previous entry")
+                what = ("first entry does not link to the genesis hash (earlier entries removed?)" if prev_seq is None
+                        else "prev_hash does not match the preceding entry (entry deleted, inserted, reordered or rewritten?)")
+                return report(False, row.seq, what)
             if compute_hash(prev, entry_content(row)) != row.hash:
-                return ChainReport(False, checked, row.seq, "entry content does not match its hash")
+                return report(False, row.seq, "entry content does not match its hash")
             prev = row.hash
-        return ChainReport(True, checked)
+            prev_seq = row.seq
+        return report(True)

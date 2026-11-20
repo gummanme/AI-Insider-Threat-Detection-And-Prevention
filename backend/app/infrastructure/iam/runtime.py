@@ -68,8 +68,11 @@ class IamRuntime:
                 UserRestriction.expires_at <= now))).scalars().all()
             for row in locks:
                 row.active = False
+            await session.flush()
+            # Phase D2: accounts held only by expired locks go back to their previous state (audited)
+            restored = await self.enforcement.restore_expired_lock_states(session)
         return {"logins_expired": expired_logins, "actions_expired": expired_actions,
-                "jit_expired": len(jit), "restrictions_expired": len(locks)}
+                "jit_expired": len(jit), "restrictions_expired": len(locks), "states_restored": len(restored)}
 
     async def _sweeper(self, interval: float) -> None:
         while True:

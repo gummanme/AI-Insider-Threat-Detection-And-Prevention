@@ -53,7 +53,9 @@ async def alerts(include_test: bool = False, op: Operator = Depends(analyst), rt
         if not include_test:
             stmt = stmt.where(genuine_alert_clause())
         rows = (await s.execute(stmt)).scalars().all()
-        return [alert_dict(a) for a in rows]
+        from backend.app.application.incidents import incident_ids_for  # noqa: PLC0415
+        links = await incident_ids_for(s, [a.id for a in rows])
+        return [{**alert_dict(a), "incident_id": links.get(a.id)} for a in rows]
 
 
 @router.get("/activity")

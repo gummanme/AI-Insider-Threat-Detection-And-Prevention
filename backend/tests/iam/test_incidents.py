@@ -78,22 +78,26 @@ async def test_resolved_incident_does_not_absorb_new_alerts(client):
 
 
 @pytest.mark.asyncio
-async def test_incidents_never_change_risk_alerts_or_actions(client, rt):
+async def test_incidents_never_change_risk_or_actions(client, rt):
+    # Phase D2: a resolution now sets its open alerts' status (here false_positive -> dismissed); risk and
+    # enforcement actions must still never change (detailed cases in test_d2_lifecycle.py).
     r = await ingest(client, "BOB0002", severity="high", risk=75)
     iid = r["incident_id"]
     risk_before = await rt.container.risk.current("BOB0002")
 
     async def snapshot():
         async with rt.container.read() as s:
-            alerts = [(a.id, a.status) for a in (await s.execute(select(SocAlert))).scalars().all()]
+            alerts = {a.id: a.status for a in (await s.execute(select(SocAlert))).scalars().all()}
             acts = [(x.id, x.status) for x in (await s.execute(select(EnforcementAction))).scalars().all()]
         return alerts, acts
-    before = await snapshot()
+    alerts_before, acts_before = await snapshot()
     lead = await soc_token(client, "lead2")
     for step, body in (("acknowledge", None), ("investigate", None), ("resolve", {"resolution": "false_positive"}),
                        ("close", None)):
         assert (await client.post(f"/api/v1/soc/incidents/{iid}/{step}", headers=lead, json=body)).status_code == 200
-    assert await snapshot() == before
+    alerts_after, acts_after = await snapshot()
+    assert acts_after == acts_before
+    assert alerts_after == {**alerts_before, r["alert"]["id"]: "dismissed"}
     assert abs(await rt.container.risk.current("BOB0002") - risk_before) < 1.0     # only time decay, no forgiveness
 
 

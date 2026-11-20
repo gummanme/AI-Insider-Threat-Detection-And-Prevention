@@ -13,6 +13,7 @@ from sqlalchemy import select
 from backend.app.application.iam.iam_auth import Unauthorized
 from backend.app.application.iam.serializers import action_dict, alert_dict, event_dict
 from backend.app.application.iam.stats import compute_stats
+from backend.app.application.incidents import incident_ids_for
 from backend.app.application.test_data_filter import genuine_action_clause, genuine_alert_clause
 from backend.app.domain.iam.clock import iso, utcnow
 from backend.app.domain.iam.entities import IngestAlert, NotFound, Operator
@@ -124,7 +125,9 @@ async def list_alerts(status: str = "", severity: str = "", q: str = "", user: s
             stmt = stmt.where(SocAlert.user_id == user)
         if q:
             stmt = stmt.where(SocAlert.user_id.ilike(f"%{q}%") | SocAlert.threat_type.ilike(f"%{q}%"))
-        return [alert_dict(a) for a in (await s.execute(stmt)).scalars().all()]
+        rows = (await s.execute(stmt)).scalars().all()
+        links = await incident_ids_for(s, [a.id for a in rows])
+        return [{**alert_dict(a), "incident_id": links.get(a.id)} for a in rows]
 
 
 @router.get("/alerts/{alert_id}")
@@ -135,7 +138,8 @@ async def get_alert(alert_id: int, op: Operator = Depends(analyst), rt: IamRunti
             raise NotFound(f"Unknown alert {alert_id}")
         acts = (await s.execute(select(EnforcementAction).where(EnforcementAction.alert_id == alert_id)
                                 .order_by(EnforcementAction.id))).scalars().all()
-        return alert_dict(a, list(acts))
+        links = await incident_ids_for(s, [a.id])
+        return {**alert_dict(a, list(acts)), "incident_id": links.get(a.id)}
 
 
 # ----------------------------------------------------------------------- actions
@@ -350,7 +354,8 @@ async def audit_verify(op: Operator = Depends(lead), rt: IamRuntime = Depends(ge
     async with rt.container.read() as s:
         report = await rt.container.audit.verify_chain(s)
         return {"ok": report.ok, "entries_checked": report.checked, "first_bad_seq": report.first_bad_seq,
-                "problem": report.problem}
+                "problem": report.problem, "sequence_gaps": report.sequence_gaps or [],
+                "first_seq": report.first_seq, "last_seq": report.last_seq, "head_hash": report.head_hash}
 
 
 @router.get("/policy")

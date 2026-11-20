@@ -68,7 +68,8 @@ async def test_deleting_an_entry_is_detected(client, rt):
     async with rt.container.write() as s:
         await s.execute(delete(AuditLogEntry).where(AuditLogEntry.seq == 3))
     r = await verify(rt)
-    assert not r.ok and r.first_bad_seq == 4 and "gap" in r.problem
+    # detected through the hash link (seq 4 no longer links to its predecessor), not through the numbering
+    assert not r.ok and r.first_bad_seq == 4 and "prev_hash" in r.problem and "deleted" in r.problem
 
 
 async def test_deleting_the_newest_entries_leaves_chain_valid_but_next_append_continues(client, rt):

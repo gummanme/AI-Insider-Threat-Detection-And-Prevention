@@ -20,10 +20,10 @@ from backend.app.domain.iam.clock import iso, utcnow
 from backend.app.domain.iam.entities import Conflict, Forbidden, NotFound, Operator
 from backend.app.domain.iam.enums import SocRole
 from backend.app.domain.incidents import (
-    ACTIVE, IncidentStatus, Resolution, can_transition, max_severity, title_for,
+    ACTIVE, RESOLUTION_EFFECTS, IncidentStatus, Resolution, can_transition, max_severity, title_for,
 )
 from backend.app.infrastructure.iam.db_models import (
-    Incident, IncidentAlert, IncidentEvent, SocAlert, SocOperator,
+    FalsePositiveFeedback, Incident, IncidentAlert, IncidentEvent, SocAlert, SocOperator,
 )
 
 logger = structlog.get_logger("app.incidents")
@@ -37,6 +37,15 @@ def incident_dict(i: Incident) -> dict[str, Any]:
             "related_incident_id": i.related_incident_id, "created_at": iso(i.created_at),
             "updated_at": iso(i.updated_at), "resolved_at": iso(i.resolved_at), "resolved_by": i.resolved_by,
             "closed_at": iso(i.closed_at), "closed_by": i.closed_by}
+
+
+async def incident_ids_for(session, alert_ids: list[int]) -> dict[int, int]:
+    """alert id -> incident id, for the alert API (Phase D2). Alerts outside any incident are absent."""
+    if not alert_ids:
+        return {}
+    rows = (await session.execute(select(IncidentAlert.alert_id, IncidentAlert.incident_id).where(
+        IncidentAlert.alert_id.in_(list(alert_ids))))).all()
+    return {int(a): int(i) for a, i in rows}
 
 
 def event_row_dict(e: IncidentEvent) -> dict[str, Any]:
@@ -167,10 +176,48 @@ class IncidentService:
             res = Resolution(resolution)
         except ValueError as exc:
             raise Conflict(f"Unknown resolution '{resolution}'") from exc
+        if not can_transition(inc.status, IncidentStatus.RESOLVED.value):
+            raise Conflict(f"Incident is {inc.status}; cannot move to resolved")
         inc.resolution, inc.resolution_note = res.value, (note or "")[:4000]
         inc.resolved_at, inc.resolved_by = utcnow(), op.username
-        await self._transition(session, inc, IncidentStatus.RESOLVED, op, {"resolution": res.value, "note": inc.resolution_note})
+        effects = await self._apply_resolution(session, inc, res, op)
+        await self._transition(session, inc, IncidentStatus.RESOLVED, op,
+                               {"resolution": res.value, "note": inc.resolution_note, **effects})
         return inc
+
+    async def _apply_resolution(self, session, inc: Incident, res: Resolution, op: Operator) -> dict[str, Any]:
+        """Phase D2: propagate the resolution to the incident's OPEN alerts and record model feedback.
+        Never changes risk or enforcement. Returns what was changed (stored on the timeline and in the audit log)."""
+        from backend.app.application.iam.serializers import alert_dict  # noqa: PLC0415
+        new_status, label = RESOLUTION_EFFECTS[res]
+        alert_ids = (await session.execute(select(IncidentAlert.alert_id).where(
+            IncidentAlert.incident_id == inc.id))).scalars().all()
+        alerts = (await session.execute(select(SocAlert).where(SocAlert.id.in_(alert_ids))
+                                         .order_by(SocAlert.id))).scalars().all() if alert_ids else []
+        changed, feedback, skipped = [], [], []
+        for a in alerts:
+            if new_status and a.status == "open":
+                changed.append({"alert_id": a.id, "from": a.status, "to": new_status})
+                a.status = new_status
+                await self.c.emit("alert.updated", alert_dict(a))
+            elif new_status:
+                skipped.append({"alert_id": a.id, "status": a.status})
+            if label:
+                dup = (await session.execute(select(FalsePositiveFeedback.id).where(
+                    FalsePositiveFeedback.alert_id == a.id, FalsePositiveFeedback.label == label))).first()
+                if dup is not None:
+                    continue
+                row = FalsePositiveFeedback(
+                    alert_id=a.id, user_id=a.user_id, threat_type=a.threat_type, label=label, analyst=op.username,
+                    note=f"incident #{inc.id} resolved as {res.value}",
+                    features={"alert": {"threat_type": a.threat_type, "severity": a.severity, "risk_score": a.risk_score,
+                                        "timestamp": a.ts.isoformat(), "model": a.model, "indicators": a.indicators},
+                              "model_features": a.features, "incident_id": inc.id, "source": "incident_resolution"})
+                session.add(row)
+                await session.flush()
+                feedback.append(row.id)
+        return {"alerts_changed": changed, "alerts_left_unchanged": skipped, "feedback_ids": feedback,
+                "feedback_label": label, "risk_changed": False, "enforcement_changed": False}
 
     async def close(self, session, op: Operator, incident_id: int, note: str = "") -> Incident:
         if op.rank < SocRole.LEAD.rank:
@@ -186,10 +233,32 @@ class IncidentService:
         self._no_self(op, inc)
         if inc.status == IncidentStatus.CLOSED.value and op.rank < SocRole.LEAD.rank:
             raise Forbidden("Reopening a closed incident requires soc_lead")
+        if not can_transition(inc.status, IncidentStatus.INVESTIGATING.value):
+            raise Conflict(f"Incident is {inc.status}; cannot reopen")
         prev = {"resolution": inc.resolution, "closed_by": inc.closed_by}
-        await self._transition(session, inc, IncidentStatus.INVESTIGATING, op, {"note": (note or "")[:4000], "previous": prev})
+        restored = await self._undo_resolution_alert_changes(session, inc)
+        await self._transition(session, inc, IncidentStatus.INVESTIGATING, op,
+                               {"note": (note or "")[:4000], "previous": prev, "alerts_restored": restored,
+                                "feedback_retained": True})
         inc.resolution, inc.resolved_at, inc.resolved_by, inc.closed_at, inc.closed_by = None, None, None, None, None
         return inc
+
+    async def _undo_resolution_alert_changes(self, session, inc: Incident) -> list[dict[str, Any]]:
+        """Reopen puts back the alert statuses the last resolution changed (if nobody changed them since).
+        Feedback rows are kept as history."""
+        from backend.app.application.iam.serializers import alert_dict  # noqa: PLC0415
+        events = (await session.execute(select(IncidentEvent).where(
+            IncidentEvent.incident_id == inc.id, IncidentEvent.kind == "status")
+            .order_by(IncidentEvent.id.desc()))).scalars().all()
+        last = next((e for e in events if (e.detail or {}).get("to") == IncidentStatus.RESOLVED.value), None)
+        restored = []
+        for ch in ((last.detail or {}).get("alerts_changed") or []) if last else []:
+            a = await session.get(SocAlert, ch["alert_id"])
+            if a is not None and a.status == ch["to"]:
+                a.status = ch["from"]
+                restored.append({"alert_id": a.id, "from": ch["to"], "to": ch["from"]})
+                await self.c.emit("alert.updated", alert_dict(a))
+        return restored
 
     # ------------------------------------------------------------------ queries
     async def list_incidents(self, session, *, status: str = "", user: str = "", assignee: str = "", limit: int = 100,
@@ -215,7 +284,7 @@ class IncidentService:
                                          .order_by(SocAlert.ts, SocAlert.id))).scalars().all() if alert_ids else []
         events = (await session.execute(select(IncidentEvent).where(IncidentEvent.incident_id == inc.id)
                                          .order_by(IncidentEvent.id))).scalars().all()
-        return {**incident_dict(inc), "alerts": [alert_dict(a) for a in alerts],
+        return {**incident_dict(inc), "alerts": [{**alert_dict(a), "incident_id": inc.id} for a in alerts],
                 "timeline": [event_row_dict(e) for e in events]}
 
     async def counts(self, session) -> dict[str, int]:
