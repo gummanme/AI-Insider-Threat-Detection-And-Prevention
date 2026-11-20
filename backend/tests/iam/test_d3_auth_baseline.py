@@ -61,7 +61,8 @@ EXPECTED_ROUTE_ROLES = {
     ("POST", "/api/v1/soc/logins/{event_id}/approve"): "analyst", ("POST", "/api/v1/soc/logins/{event_id}/deny"): "analyst",
     ("GET", "/api/v1/soc/overview"): "analyst", ("GET", "/api/v1/soc/policy"): "analyst",
     ("PUT", "/api/v1/soc/policy"): "admin", ("GET", "/api/v1/soc/risk/{user_id}/history"): "analyst",
-    ("GET", "/api/v1/soc/stats"): "analyst", ("WS", "/api/v1/soc/ws"): "query-token",
+    ("GET", "/api/v1/soc/stats"): "analyst", ("WS", "/api/v1/soc/ws"): "ws-ticket",
+    ("POST", "/api/v1/soc/ws-ticket"): "analyst",                       # D3.2
 }
 
 
@@ -86,13 +87,13 @@ def current_route_roles() -> dict[tuple[str, str], str]:
                 for m in r.methods:
                     out[(m, prefix + r.path)] = ",".join(sorted(acc)) or "public"
             else:
-                out[("WS", prefix + r.path)] = "query-token"
+                out[("WS", prefix + r.path)] = "ws-ticket"
     return out
 
 
 def test_route_inventory_and_required_roles_are_unchanged():
     current = current_route_roles()
-    assert len(EXPECTED_ROUTE_ROLES) == 71          # 70 at D3.0 + soc/auth/logout (D3.1)
+    assert len(EXPECTED_ROUTE_ROLES) == 72          # 70 at D3.0 + soc/auth/logout (D3.1) + soc/ws-ticket (D3.2)
     added = sorted(set(current) - set(EXPECTED_ROUTE_ROLES))
     removed = sorted(set(EXPECTED_ROUTE_ROLES) - set(current))
     changed = sorted(k for k in set(current) & set(EXPECTED_ROUTE_ROLES) if current[k] != EXPECTED_ROUTE_ROLES[k])
@@ -233,11 +234,11 @@ def test_websocket_refuses_missing_or_invalid_tokens(rt):
 
 
 @pytest.mark.asyncio
-async def test_websocket_accepts_a_valid_soc_access_token_today(client):
-    """Current behaviour (baseline): a SOC access token in the URL opens the feed. D3.2 replaces this with tickets."""
+async def test_websocket_no_longer_accepts_a_valid_access_token_in_the_url(client):
+    """D3.2 changed this baseline: until D3.1 a SOC access token in the URL opened the feed. It is now refused (4401);
+    the feed opens only with a single-use ticket sent in the first message (test_d3_2_ws_tickets.py)."""
     h = await soc_token(client, "lead2")
-    kind, first = ws_outcome("/api/v1/soc/ws?token=" + h["Authorization"][7:])
-    assert kind == "accepted" and first["type"] == "hello" and first["data"]["operator"] == "lead2"
+    assert ws_outcome("/api/v1/soc/ws?token=" + h["Authorization"][7:]) == ("closed", 4401)
 
 
 @pytest.mark.asyncio
@@ -287,8 +288,6 @@ async def test_target_refresh_token_is_single_use(client):
     assert (await client.post("/api/v1/soc/auth/refresh", json={"refresh_token": tok["refresh_token"]})).status_code == 401
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason="D3.2 WebSocket tickets: a reusable access token in the URL must be refused")
 @pytest.mark.asyncio
 async def test_target_websocket_refuses_access_token_in_url(client):
     h = await soc_token(client, "lead2")

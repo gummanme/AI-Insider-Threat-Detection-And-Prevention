@@ -3,6 +3,49 @@ import sys
 import structlog
 from backend.app.config import settings
 
+import re
+
+# Phase D3.2: never write credentials to logs. Covers query strings (e.g. an old client still opening
+# /ws?token=...), Authorization/Bearer values and JWT-shaped strings anywhere in a log line.
+_SECRET_PATTERNS = [
+    (re.compile(r"(?i)\b(token|ticket|access_token|refresh_token|claim_token|password|code)=([^&\s\"'\]]+)"),
+     r"\1=[REDACTED]"),
+    (re.compile(r"(?i)\b(bearer\s+)[A-Za-z0-9._~+/=\-]+"), r"\1[REDACTED]"),
+    (re.compile(r"eyJ[A-Za-z0-9_\-]{5,}\.[A-Za-z0-9_\-]{5,}\.[A-Za-z0-9_\-]{5,}"), "[REDACTED_JWT]"),
+]
+
+
+def redact(text: str) -> str:
+    for pattern, repl in _SECRET_PATTERNS:
+        text = pattern.sub(repl, text)
+    return text
+
+
+def _redact_value(value):
+    if isinstance(value, str):
+        return redact(value)
+    if isinstance(value, dict):
+        return {k: _redact_value(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return type(value)(_redact_value(v) for v in value)
+    return value
+
+
+class RedactSecretsFilter(logging.Filter):
+    """Rewrites each record before any handler formats it: plain messages (uvicorn) and structlog event dicts."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        try:
+            if isinstance(record.msg, dict):
+                record.msg = _redact_value(record.msg)
+            else:
+                message = record.getMessage()
+                record.msg, record.args = redact(message), ()
+        except Exception:   # never lose a log line because of redaction
+            pass
+        return True
+
+
 def setup_logging():
     # Clear standard handlers to avoid duplicate formats
     root_logger = logging.getLogger()
@@ -55,6 +98,7 @@ def setup_logging():
         )
     )
 
+    handler.addFilter(RedactSecretsFilter())          # D3.2: credentials never reach the log output
     root_logger.addHandler(handler)
     root_logger.setLevel(log_level)
 

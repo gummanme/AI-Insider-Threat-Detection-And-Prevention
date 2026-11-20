@@ -310,6 +310,41 @@ class SocSessionStore:
         return n
 
 
+class WsTicketStore:
+    """Single-use WebSocket tickets (Phase D3.2). Only the SHA-256 of a ticket is stored, with a short TTL.
+
+    wsticket:<sha256(ticket)> -> json {username, sid, origin}; consumed atomically (GETDEL), so a ticket works once.
+    """
+
+    PREFIX = "wsticket:"
+
+    def __init__(self, redis) -> None:
+        self.r = redis
+
+    @staticmethod
+    def _digest(ticket: str) -> str:
+        import hashlib
+        return hashlib.sha256(ticket.encode("utf-8")).hexdigest()
+
+    async def issue(self, username: str, sid: str, origin: str | None, ttl_seconds: int) -> str:
+        import secrets
+        ticket = secrets.token_urlsafe(32)
+        await self.r.set(self.PREFIX + self._digest(ticket),
+                         json.dumps({"username": username, "sid": sid, "origin": origin}), ex=ttl_seconds)
+        return ticket
+
+    async def consume(self, ticket: str) -> dict[str, Any] | None:
+        key = self.PREFIX + self._digest(ticket)
+        try:
+            raw = await self.r.getdel(key)
+        except Exception:                                   # servers/clients without GETDEL
+            async with self.r.pipeline(transaction=True) as pipe:
+                pipe.get(key)
+                pipe.delete(key)
+                raw, _ = await pipe.execute()
+        return json.loads(_s(raw)) if raw else None
+
+
 class EventBus:
     """Publishes dashboard events to Redis pub/sub; the WebSocket endpoint relays them."""
 

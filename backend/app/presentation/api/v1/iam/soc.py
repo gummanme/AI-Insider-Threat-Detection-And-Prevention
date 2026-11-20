@@ -6,7 +6,7 @@ import hashlib
 from typing import Any
 
 import structlog
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
@@ -406,29 +406,85 @@ async def feedback(limit: int = Query(200, le=2000), op: Operator = Depends(lead
 
 
 # -------------------------------------------------------------------------- live feed
+def _ws_origin_allowed(websocket: WebSocket, settings) -> bool:
+    """Browser Origin must be one of ALLOWED_ORIGINS, SOC_WS_EXTRA_ORIGINS or the API's own origin."""
+    origin = websocket.headers.get("origin")
+    if not origin:
+        return False
+    allowed = set(settings.ALLOWED_ORIGINS or [])
+    allowed |= {o.strip() for o in (settings.SOC_WS_EXTRA_ORIGINS or "").split(",") if o.strip()}
+    host = websocket.headers.get("host")
+    if host:
+        allowed |= {f"http://{host}", f"https://{host}"}
+    return origin in allowed
+
+
+@router.post("/ws-ticket")
+async def ws_ticket(request: Request, authorization: str | None = Header(None), op: Operator = Depends(analyst),
+                    rt: IamRuntime = Depends(get_runtime)):
+    """D3.2: a single-use ticket (30 s) for opening the live feed. Bound to this session and the page's Origin.
+    The ticket is sent in the first WebSocket message, never in a URL."""
+    async with rt.container.read() as s:
+        return await rt.soc_auth.issue_ws_ticket(s, authorization[7:].strip(), request.headers.get("origin"))
+
+
 @router.websocket("/ws")
-async def soc_ws(websocket: WebSocket, token: str = Query(...)):
-    """Pushes alert.new / alert.updated / action.* / login.* events as they happen."""
+async def soc_ws(websocket: WebSocket):
+    """Pushes alert.new / alert.updated / action.* / login.* / incident.* events as they happen.
+
+    D3.2 authentication: (1) the Origin must be allowed; (2) no credential may appear in the URL (the old
+    `?token=` method is refused); (3) within SOC_WS_AUTH_TIMEOUT_SECONDS the client sends
+    {"type": "auth", "ticket": "..."}; the ticket is consumed (single use), must not be expired, must come from the
+    same origin it was issued to, and its session must still be valid; (4) the session is re-checked every
+    SOC_WS_RECHECK_SECONDS and the socket closes (4401) when it ends."""
     rt: IamRuntime | None = getattr(websocket.app.state, "iam", None)
     if rt is None:
         await websocket.close(code=1013)
         return
+    settings = rt.container.settings
+    if any(k in websocket.query_params for k in ("token", "ticket", "access_token")):
+        await websocket.close(code=4401)          # credentials in URLs end up in logs: refused outright
+        return
+    if not _ws_origin_allowed(websocket, settings):
+        await websocket.close(code=4403)
+        return
+    await websocket.accept()
     try:
-        op = rt.soc_auth.operator_from_token(token)
+        first = await asyncio.wait_for(websocket.receive_json(), timeout=settings.SOC_WS_AUTH_TIMEOUT_SECONDS)
+    except Exception:
+        await websocket.close(code=4401)
+        return
+    ticket = first.get("ticket") if isinstance(first, dict) and first.get("type") == "auth" else None
+    data = await rt.container.ws_tickets.consume(ticket) if isinstance(ticket, str) and ticket else None
+    if data is None or (data.get("origin") and data["origin"] != websocket.headers.get("origin")):
+        await websocket.close(code=4401)
+        return
+    try:
+        async with rt.container.read() as s:
+            op = await rt.soc_auth.check_session(s, data["sid"], data["username"])
+            stats = await compute_stats(s)
     except Unauthorized:
         await websocket.close(code=4401)
         return
-    await websocket.accept()
-    async with rt.container.read() as s:
-        await websocket.send_json({"type": "hello", "data": {"operator": op.username, "role": op.role.value,
-                                                             "stats": await compute_stats(s)}})
+    await websocket.send_json({"type": "hello", "data": {"operator": op.username, "role": op.role.value,
+                                                         "stats": stats}})
 
     async def pump() -> None:
         async for event in rt.container.bus.subscribe():
             if event:
                 await websocket.send_json(event)
 
-    task = asyncio.create_task(pump())
+    async def recheck() -> None:
+        while True:
+            await asyncio.sleep(settings.SOC_WS_RECHECK_SECONDS)
+            try:
+                async with rt.container.read() as s:
+                    await rt.soc_auth.check_session(s, data["sid"], data["username"])
+            except Unauthorized:
+                await websocket.close(code=4401)
+                return
+
+    tasks = [asyncio.create_task(pump()), asyncio.create_task(recheck())]
     try:
         while True:
             msg = await websocket.receive_text()
@@ -439,4 +495,5 @@ async def soc_ws(websocket: WebSocket, token: str = Query(...)):
     except Exception as exc:  # pragma: no cover - network noise
         logger.info("ws closed", error=str(exc))
     finally:
-        task.cancel()
+        for t in tasks:
+            t.cancel()

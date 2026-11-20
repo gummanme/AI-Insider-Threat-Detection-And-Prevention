@@ -44,6 +44,12 @@ class Settings(BaseSettings):
     # Incidents (Phase C3): an alert joins the employee's active incident if it falls within this many hours of
     # that incident's alerts; otherwise it opens a new incident.
     INCIDENT_GROUP_WINDOW_HOURS: float = 24.0
+    # SOC WebSocket (Phase D3.2): ticket lifetime, time allowed for the auth message, session re-check interval.
+    # Extra allowed browser origins for the live feed (comma separated) besides ALLOWED_ORIGINS and the API's own origin.
+    SOC_WS_TICKET_SECONDS: int = 30
+    SOC_WS_AUTH_TIMEOUT_SECONDS: float = 5.0
+    SOC_WS_RECHECK_SECONDS: float = 30.0
+    SOC_WS_EXTRA_ORIGINS: str = ""
 
     # --- IAM / automated prevention layer ---
     REDIS_URL: str = "redis://localhost:6379/0"

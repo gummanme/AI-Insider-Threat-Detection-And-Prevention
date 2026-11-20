@@ -261,10 +261,34 @@ function setTokens(t){S.tok=t.access_token;S.refresh=t.refresh_token;if(t.operat
 async function backendUp(){
   try{const r=await fetch(CONFIG.API_BASE+'/health',{cache:'no-store'});return r.ok}catch(e){return false}
 }
-function signOut(msg,manual){
-  S.tok=S.refresh=S.op=null;['soc_tok','soc_ref','soc_op'].forEach(k=>store.set(k,null));
-  if(manual)store.set('soc_out','1');
-  closeWs();S.live=false;showLogin(msg||'');render();
+// Ends the session on the server (D3.1 logout). If the access token has expired, the refresh token is used once to
+// get a fresh one and logout is retried. Returns '' on success (or when the server says the session is already gone),
+// otherwise a short reason. Never logs or displays a token.
+async function serverLogout(){
+  const call=()=>raw(CONFIG.V1+'/auth/logout',{method:'POST',body:'{}'});
+  try{await call();return ''}
+  catch(e){
+    if(e.status===401){
+      if(S.refresh&&await tryRefresh()){try{await call();return ''}catch(e2){return e2.status?'server error '+e2.status:'backend not reachable'}}
+      return '';                                  // token and refresh both refused: the session is already ended
+    }
+    return e.status?'server error '+e.status:'backend not reachable';
+  }
+}
+let signingOut=false;
+async function signOut(msg,manual){
+  if(signingOut)return;signingOut=true;
+  try{
+    S.live=false;closeWs();                       // stop the feed first; S.live=false also cancels any reconnect
+    let failure='';
+    if(manual&&S.tok){$('#logout').disabled=true;failure=await serverLogout()}
+    S.tok=S.refresh=S.op=null;['soc_tok','soc_ref','soc_op'].forEach(k=>store.set(k,null));   // always cleared
+    if(manual)store.set('soc_out','1');
+    closeWs();
+    showLogin(failure?'Signed out in this browser, but the server did not confirm the sign-out ('+failure+
+      '). The session will stop working when it expires.':(msg||''));
+    render();
+  }finally{signingOut=false;$('#logout').disabled=false}
 }
 function showLogin(msg){$('#login').classList.remove('hide');$('#loginErr').textContent=msg||'';$('#lu').focus()}
 async function demoLogin(role){
@@ -327,12 +351,17 @@ function scheduleReload(){clearTimeout(reloadT);reloadT=setTimeout(async()=>{if(
 
 /* ---------- live push (WebSocket) with polling fallback ---------- */
 function closeWs(){if(S.ws){S.ws.onclose=null;try{S.ws.close()}catch(e){}S.ws=null}}
-function openWs(){
+async function openWs(){
   closeWs();
-  const url=CONFIG.API_BASE.replace(/^http/,'ws')+CONFIG.V1+'/ws?token='+encodeURIComponent(S.tok);
+  // D3.2: never put a credential in the URL. Fetch a single-use, 30-second ticket (bound to this session and
+  // page origin) and send it as the first message; on any failure the console keeps working by polling.
+  let ticket;
+  try{ticket=(await api(CONFIG.V1+'/ws-ticket',{method:'POST',body:'{}'})).ticket}catch(e){S.transport='polling';return}
+  if(!S.live||!S.tok)return;                      // signed out while the ticket was being fetched: do not connect
+  const url=CONFIG.API_BASE.replace(/^http/,'ws')+CONFIG.V1+'/ws';
   let ws;try{ws=new WebSocket(url)}catch(e){S.transport='polling';return}
   S.ws=ws;
-  ws.onopen=()=>{S.transport='websocket';render()};
+  ws.onopen=()=>{ws.send(JSON.stringify({type:'auth',ticket:ticket}));ticket=null;S.transport='websocket';render()};
   ws.onmessage=ev=>{
     let m;try{m=JSON.parse(ev.data)}catch(e){return}
     if(m.type==='hello'||m.type==='pong')return;

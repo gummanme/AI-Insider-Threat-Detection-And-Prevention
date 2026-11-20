@@ -10,7 +10,8 @@ Phase D3.1: server-side sessions.
     token that was already used means it was copied: the whole session is revoked (soc.refresh_reuse).
   * Logout revokes the session server-side (soc.logout); its access and refresh tokens stop working at once.
   * Tokens issued before D3.1 have no `sid` and are refused.
-The WebSocket still uses the claim-only check (`operator_from_token`) until D3.2 replaces it with tickets.
+Phase D3.2: the WebSocket authenticates with single-use tickets (`issue_ws_ticket` + soc.py `/ws`), never with
+tokens in the URL.
 """
 from __future__ import annotations
 
@@ -103,17 +104,29 @@ class SocAuthService:
         sid = claims.get("sid")
         if not sid:
             raise Unauthorized("Session token from before server-side sessions; sign in again")
+        return await self.check_session(session, sid, claims.get("sub"))
+
+    async def check_session(self, session, sid: str, username: str | None) -> Operator:
+        """The session must exist and belong to `username`; the operator must be active with the session's role."""
         data = await self.c.soc_sessions.get(sid)
-        if data is None or data.get("username") != claims.get("sub"):
+        if data is None or not username or data.get("username") != username:
             raise Unauthorized("Session has ended; sign in again")
-        op = await session.get(SocOperator, claims["sub"])
+        op = await session.get(SocOperator, username)
         if op is None or not op.is_active:
-            await self._revoke(session, sid, claims["sub"], "operator deactivated")
+            await self._revoke(session, sid, username, "operator deactivated")
             raise Unauthorized("Operator is not active")
         if op.role != data.get("role"):
             await self._revoke(session, sid, op.username, f"role changed {data.get('role')} -> {op.role}")
             raise Unauthorized("Your role has changed; sign in again")
         return Operator(username=op.username, role=SocRole(op.role), org_user_id=op.org_user_id)
+
+    async def issue_ws_ticket(self, session, token: str, origin: str | None) -> dict[str, Any]:
+        """D3.2: a single-use, 30-second ticket for one WebSocket connection, bound to this session and origin."""
+        claims = self.decode(token, SOC_ACCESS)
+        op = await self.check_session(session, claims.get("sid"), claims.get("sub"))
+        ttl = int(getattr(self.c.settings, "SOC_WS_TICKET_SECONDS", 30))
+        ticket = await self.c.ws_tickets.issue(op.username, claims["sid"], origin, ttl)
+        return {"ticket": ticket, "expires_in": ttl}
 
     async def refresh(self, session, refresh_token: str) -> dict[str, Any]:
         claims = self.decode(refresh_token, SOC_REFRESH)
@@ -168,7 +181,4 @@ class SocAuthService:
             raise Unauthorized("Wrong token type")
         return claims
 
-    def operator_from_token(self, token: str) -> Operator:
-        """Claim-only check, kept ONLY for the WebSocket until D3.2 (tickets). HTTP routes use `authenticate`."""
-        claims = self.decode(token)
-        return Operator(username=claims["sub"], role=SocRole(claims["role"]), org_user_id=claims.get("org"))
+    # D3.2: the claim-only `operator_from_token` was removed; nothing may authenticate from token claims alone.

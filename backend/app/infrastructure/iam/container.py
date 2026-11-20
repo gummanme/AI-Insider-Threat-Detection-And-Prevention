@@ -21,6 +21,7 @@ from backend.app.infrastructure.enforcement.stub_adapters import (
 from backend.app.infrastructure.iam.policy_loader import PolicyStore
 from backend.app.infrastructure.redis.stores import (
     AuthThrottle, EventBus, LastLoginStore, PendingQueue, RateLimiter, RiskStore, SessionStore, SocSessionStore,
+    WsTicketStore,
 )
 
 logger = structlog.get_logger("app.iam.container")
@@ -62,6 +63,7 @@ class IamContainer:
         self.policies = policies
         self.sessions = SessionStore(redis)
         self.soc_sessions = SocSessionStore(redis)          # SOC operator sessions (D3.1)
+        self.ws_tickets = WsTicketStore(redis)              # single-use WebSocket tickets (D3.2)
         self.risk_store = RiskStore(redis)
         self.last_login = LastLoginStore(redis)
         self.pending = PendingQueue(redis)
