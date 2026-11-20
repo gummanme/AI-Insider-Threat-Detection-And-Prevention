@@ -43,6 +43,7 @@ EXPECTED_ROUTE_ROLES = {
     ("GET", "/api/v1/soc/alerts/{alert_id}"): "analyst", ("GET", "/api/v1/soc/audit"): "lead",
     ("GET", "/api/v1/soc/audit/verify"): "lead", ("GET", "/api/v1/soc/auth/config"): "public",
     ("POST", "/api/v1/soc/auth/demo-login"): "public", ("POST", "/api/v1/soc/auth/login"): "public",
+    ("POST", "/api/v1/soc/auth/logout"): "public",          # D3.1: validates its own bearer token
     ("GET", "/api/v1/soc/auth/me"): "analyst", ("POST", "/api/v1/soc/auth/refresh"): "public",
     ("GET", "/api/v1/soc/feedback"): "lead", ("GET", "/api/v1/soc/iam/devices/{device_id}"): "analyst",
     ("GET", "/api/v1/soc/iam/employees"): "analyst", ("GET", "/api/v1/soc/iam/employees/{user_id}"): "analyst",
@@ -91,7 +92,7 @@ def current_route_roles() -> dict[tuple[str, str], str]:
 
 def test_route_inventory_and_required_roles_are_unchanged():
     current = current_route_roles()
-    assert len(EXPECTED_ROUTE_ROLES) == 70
+    assert len(EXPECTED_ROUTE_ROLES) == 71          # 70 at D3.0 + soc/auth/logout (D3.1)
     added = sorted(set(current) - set(EXPECTED_ROUTE_ROLES))
     removed = sorted(set(EXPECTED_ROUTE_ROLES) - set(current))
     changed = sorted(k for k in set(current) & set(EXPECTED_ROUTE_ROLES) if current[k] != EXPECTED_ROUTE_ROLES[k])
@@ -252,7 +253,6 @@ async def test_audit_chain_verifies_after_auth_activity(client, rt):
 D31 = "D3.1 server-side SOC sessions"
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=f"{D31}: deactivation must end live sessions")
 @pytest.mark.asyncio
 async def test_target_deactivated_operator_access_token_is_rejected(client, rt):
     h = await soc_token(client, "analyst2")
@@ -261,16 +261,16 @@ async def test_target_deactivated_operator_access_token_is_rejected(client, rt):
     assert (await client.get("/api/v1/soc/alerts", headers=h)).status_code == 401
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=f"{D31}: role changes must apply on the next request")
 @pytest.mark.asyncio
 async def test_target_role_downgrade_applies_immediately(client, rt):
+    # D3.1 decision (owner): any role change INVALIDATES the session (401), it is not silently re-scoped (403).
     h = await soc_token(client, "lead2")
     async with rt.container.write() as s:
         (await s.get(SocOperator, "lead2")).role = "soc_analyst"
-    assert (await client.get("/api/v1/soc/audit", headers=h)).status_code == 403
+    assert (await client.get("/api/v1/soc/audit", headers=h)).status_code == 401
+    assert (await client.get("/api/v1/soc/alerts", headers=h)).status_code == 401      # the session is gone
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=f"{D31}: server-side logout")
 @pytest.mark.asyncio
 async def test_target_logout_revokes_access_and_refresh(client):
     tok = (await client.post("/api/v1/soc/auth/login", json={"username": "lead2", "password": PASSWORD})).json()
@@ -280,7 +280,6 @@ async def test_target_logout_revokes_access_and_refresh(client):
     assert (await client.post("/api/v1/soc/auth/refresh", json={"refresh_token": tok["refresh_token"]})).status_code == 401
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=f"{D31}: refresh rotation (an old refresh token is single-use)")
 @pytest.mark.asyncio
 async def test_target_refresh_token_is_single_use(client):
     tok = (await client.post("/api/v1/soc/auth/login", json={"username": "lead2", "password": PASSWORD})).json()

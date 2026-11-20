@@ -245,6 +245,71 @@ class MemoryAuthThrottle:
         self._d.pop(key, None)
 
 
+class SocSessionStore:
+    """Server-side SOC operator sessions (Phase D3.1). Separate key space from employee sessions (`sess:*`).
+
+    socsess:<sid>          hash: username, role (at sign-in), refresh_jti (the only refresh token currently valid),
+                           created; expires with the refresh-token lifetime
+    socsess_user:<user>    set of that operator's session ids (for revoke-all)
+    """
+
+    def __init__(self, redis) -> None:
+        self.r = redis
+
+    @staticmethod
+    def _key(sid: str) -> str:
+        return f"socsess:{sid}"
+
+    @staticmethod
+    def _ukey(username: str) -> str:
+        return f"socsess_user:{username}"
+
+    async def create(self, sid: str, username: str, role: str, refresh_jti: str, ttl_seconds: int) -> None:
+        await self.r.hset(self._key(sid), mapping={"username": username, "role": role, "refresh_jti": refresh_jti,
+                                                   "created": str(time.time())})
+        await self.r.expire(self._key(sid), ttl_seconds)
+        await self.r.sadd(self._ukey(username), sid)
+        await self.r.expire(self._ukey(username), ttl_seconds)
+
+    async def get(self, sid: str) -> dict[str, str] | None:
+        data = await self.r.hgetall(self._key(sid))
+        return {_s(k): _s(v) for k, v in data.items()} if data else None
+
+    async def rotate_refresh(self, sid: str, expected_jti: str, new_jti: str) -> bool:
+        """Atomically replace the session's refresh jti, but only if the presented one is the current one."""
+        key = self._key(sid)
+        async with self.r.pipeline(transaction=True) as pipe:
+            while True:
+                try:
+                    await pipe.watch(key)
+                    current = await pipe.hget(key, "refresh_jti")
+                    if current is None or _s(current) != expected_jti:
+                        await pipe.unwatch()
+                        return False
+                    pipe.multi()
+                    pipe.hset(key, "refresh_jti", new_jti)
+                    await pipe.execute()
+                    return True
+                except Exception as exc:          # WatchError: retry; anything else propagates
+                    if type(exc).__name__ != "WatchError":
+                        raise
+
+    async def revoke(self, sid: str) -> bool:
+        data = await self.get(sid)
+        removed = bool(await self.r.delete(self._key(sid)))
+        if data:
+            await self.r.srem(self._ukey(data["username"]), sid)
+        return removed
+
+    async def revoke_all(self, username: str) -> int:
+        sids = [_s(x) for x in await self.r.smembers(self._ukey(username))]
+        n = 0
+        for sid in sids:
+            n += int(bool(await self.r.delete(self._key(sid))))
+        await self.r.delete(self._ukey(username))
+        return n
+
+
 class EventBus:
     """Publishes dashboard events to Redis pub/sub; the WebSocket endpoint relays them."""
 

@@ -44,7 +44,8 @@ def operator_with(min_role: SocRole) -> Callable:
         if not token:
             raise HTTPException(401, "Not authenticated", headers={"WWW-Authenticate": "Bearer"})
         try:
-            op = rt.soc_auth.operator_from_token(token)
+            async with rt.container.read() as s:            # D3.1: session + current operator record
+                op = await rt.soc_auth.authenticate(s, token)
         except Unauthorized as exc:
             raise HTTPException(401, exc.message, headers={"WWW-Authenticate": "Bearer"}) from exc
         if op.rank < min_role.rank:
@@ -68,7 +69,8 @@ async def service_or_operator(
     token = _bearer(authorization)
     if token:
         try:
-            op = rt.soc_auth.operator_from_token(token)
+            async with rt.container.read() as s:            # D3.1: session + current operator record
+                op = await rt.soc_auth.authenticate(s, token)
         except Unauthorized as exc:
             raise HTTPException(401, exc.message) from exc
         if op.rank >= SocRole.LEAD.rank:

@@ -6,7 +6,7 @@ import hashlib
 from typing import Any
 
 import structlog
-from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
@@ -89,8 +89,20 @@ async def soc_demo_login(body: DemoLoginBody, rt: IamRuntime = Depends(get_runti
 
 @router.post("/auth/refresh")
 async def soc_refresh(body: RefreshBody, rt: IamRuntime = Depends(get_runtime)):
-    async with rt.container.read() as s:
+    """Rotating refresh (D3.1): returns a new access + refresh pair; the presented refresh token stops working.
+    Re-using an old refresh token revokes the whole session."""
+    async with rt.container.write() as s:
         return await rt.soc_auth.refresh(s, body.refresh_token)
+
+
+@router.post("/auth/logout")
+async def soc_logout(authorization: str | None = Header(None), rt: IamRuntime = Depends(get_runtime)):
+    """Server-side logout (D3.1): ends the session; its access and refresh tokens stop working immediately."""
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise HTTPException(401, "Not authenticated", headers={"WWW-Authenticate": "Bearer"})
+    async with rt.container.write() as s:
+        await rt.soc_auth.logout(s, authorization[7:].strip())
+    return {"ok": True}
 
 
 @router.get("/auth/me")
