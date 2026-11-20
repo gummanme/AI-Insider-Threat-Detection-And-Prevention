@@ -11,7 +11,7 @@ BASE = datetime(2026, 11, 2, 10, 0, 0)
 
 
 async def ingest(client, user, threat="Bulk file download before resignation", severity="medium", risk=45, at=BASE, **kw):
-    kw.setdefault("model", "if_nopsych-v1")          # 'pytest' (the fixture default) counts as test-generated
+    kw.setdefault("model", "if_nopsych-v1")
     r = await client.post("/api/v1/soc/ingest/alert", headers=SERVICE,
                           json=alert_payload(user, threat=threat, severity=severity, risk=risk,
                                              timestamp=at.isoformat(), **kw))

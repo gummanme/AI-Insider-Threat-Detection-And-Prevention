@@ -96,7 +96,7 @@ async def model_info(op: Operator = Depends(analyst), rt: IamRuntime = Depends(g
 
 
 @router.get("/shadow/summary")
-async def shadow_summary(source: str = Query("", description="filter, e.g. cert_replay"),
+async def shadow_summary(source: str = Query("", description="one source (default: the most recently scored); 'all' adds sources and may double-count"),
                          op: Operator = Depends(analyst), rt: IamRuntime = Depends(get_runtime)):
     svc = _shadow(rt)
     async with rt.container.read() as s:

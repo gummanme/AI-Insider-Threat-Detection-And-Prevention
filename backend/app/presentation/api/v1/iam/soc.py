@@ -13,7 +13,8 @@ from sqlalchemy import select
 from backend.app.application.iam.iam_auth import Unauthorized
 from backend.app.application.iam.serializers import action_dict, alert_dict, event_dict
 from backend.app.application.iam.stats import compute_stats
-from backend.app.domain.iam.clock import iso
+from backend.app.application.test_data_filter import genuine_action_clause, genuine_alert_clause
+from backend.app.domain.iam.clock import iso, utcnow
 from backend.app.domain.iam.entities import IngestAlert, NotFound, Operator
 from backend.app.domain.iam.enums import ActionType, ApprovalStatus
 from backend.app.infrastructure.iam.db_models import (
@@ -109,9 +110,12 @@ async def ingest_alert(payload: IngestAlert, caller: str = Depends(service_or_op
 @router.get("/alerts")
 async def list_alerts(status: str = "", severity: str = "", q: str = "", user: str = "",
                       limit: int = Query(100, le=500), offset: int = 0,
+                      include_test: bool = Query(False, description="also list test-generated alerts (flagged is_test)"),
                       op: Operator = Depends(analyst), rt: IamRuntime = Depends(get_runtime)):
     async with rt.container.read() as s:
         stmt = select(SocAlert).order_by(SocAlert.ts.desc(), SocAlert.id.desc()).limit(limit).offset(offset)
+        if not include_test:
+            stmt = stmt.where(genuine_alert_clause())
         if status:
             stmt = stmt.where(SocAlert.status == status)
         if severity:
@@ -213,22 +217,26 @@ async def reject_action(action_id: int, body: NoteBody | None = None, op: Operat
 
 
 @router.get("/actions/log")
-async def action_log(limit: int = Query(100, le=500), offset: int = 0, user: str = "",
+async def action_log(limit: int = Query(100, le=500), offset: int = 0, user: str = "", include_test: bool = False,
                      op: Operator = Depends(analyst), rt: IamRuntime = Depends(get_runtime)):
     async with rt.container.read() as s:
         stmt = select(EnforcementAction, SocAlert).join(SocAlert, SocAlert.id == EnforcementAction.alert_id, isouter=True) \
             .order_by(EnforcementAction.id.desc()).limit(limit).offset(offset)
+        if not include_test:
+            stmt = stmt.where(genuine_action_clause())
         if user:
             stmt = stmt.where(EnforcementAction.user_id == user)
         return [action_dict(a, al) for a, al in (await s.execute(stmt)).all()]
 
 
 @router.get("/actions/pending")
-async def pending_actions(op: Operator = Depends(analyst), rt: IamRuntime = Depends(get_runtime)):
+async def pending_actions(include_test: bool = False, op: Operator = Depends(analyst), rt: IamRuntime = Depends(get_runtime)):
     """Staged actions with their countdown (`expires_at`)."""
     async with rt.container.read() as s:
         stmt = select(EnforcementAction, SocAlert).join(SocAlert, SocAlert.id == EnforcementAction.alert_id, isouter=True) \
             .where(EnforcementAction.status == "pending").order_by(EnforcementAction.expires_at)
+        if not include_test:
+            stmt = stmt.where(genuine_action_clause())
         out = []
         for a, al in (await s.execute(stmt)).all():
             d = action_dict(a, al)
@@ -278,9 +286,46 @@ async def activity(filter: str = "", q: str = "", limit: int = Query(100, le=500
 
 # ------------------------------------------------------------------ stats / audit / policy
 @router.get("/stats")
-async def stats(op: Operator = Depends(analyst), rt: IamRuntime = Depends(get_runtime)):
+async def stats(include_test: bool = False, op: Operator = Depends(analyst), rt: IamRuntime = Depends(get_runtime)):
+    """KPIs. Test-generated alerts and their actions are excluded unless include_test=true (Phase D1)."""
     async with rt.container.read() as s:
-        return await compute_stats(s)
+        return await compute_stats(s, include_test=include_test)
+
+
+@router.get("/overview")
+async def overview(include_test: bool = False, op: Operator = Depends(analyst), rt: IamRuntime = Depends(get_runtime)):
+    """One consistent snapshot for the SOC overview (Phase D1): alerts, incidents, response, access, detection, audit.
+    Every number is computed on the server with the same test-data rule; the shadow figures name their source."""
+    from sqlalchemy import func  # noqa: PLC0415
+
+    from backend.app.application.incidents import IncidentService  # noqa: PLC0415
+    async with rt.container.read() as s:
+        st = await compute_stats(s, include_test=include_test)
+        sev = dict((await s.execute(select(SocAlert.severity, func.count()).where(
+            SocAlert.status == "open", *([] if include_test else [genuine_alert_clause()]))
+            .group_by(SocAlert.severity))).all())
+        incidents = await IncidentService(rt.container).counts(s)
+        audit_last = (await s.execute(select(func.max(AuditLogEntry.seq)))).scalar_one()
+        detection = {"mode": rt.container.settings.DETECTION_MODE, "loaded": rt.shadow is not None}
+        if rt.shadow is not None:
+            summ = await rt.shadow.summary(s, None)
+            detection.update({"model_version": rt.shadow.version, "shadow_source": summ["source"],
+                              "shadow_sessions": summ["sessions"], "shadow_would_alert": summ["would_alert"],
+                              "shadow_would_alert_rate": summ["would_alert_rate"],
+                              "available_sources": summ["available_sources"]})
+    return {
+        "generated_at": iso(utcnow()),
+        "test_data": st["test_data"],
+        "alerts": {"open": st["open_alerts"], "critical_open": st["critical_alerts"], "open_by_severity": sev,
+                   "false_positives": st["false_positives"]},
+        "incidents": {**incidents, "unassigned_active": st["unassigned_incidents"]},
+        "response": {"pending_confirmation": st["actions_pending_confirmation"], "executed": st["actions_taken"],
+                     "automatic": st["actions_automatic"], "manual": st["actions_manual"], "undone": st["actions_undone"]},
+        "access": {"logins_awaiting_approval": st["logins_awaiting_approval"],
+                   "accounts_suspended": st["accounts_suspended"], "accounts_restricted": st["accounts_restricted"]},
+        "detection": detection,
+        "audit": {"last_seq": audit_last},
+    }
 
 
 @router.get("/audit")

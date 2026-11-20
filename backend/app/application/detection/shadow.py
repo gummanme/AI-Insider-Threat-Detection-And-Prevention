@@ -106,8 +106,16 @@ class ShadowScoringService:
                 "score_ms": round(score_ms, 2), "results": results}
 
     async def summary(self, session, source: str | None = None) -> dict[str, Any]:
+        """Counts for ONE source by default (Phase D1): the replays score the same sessions once per source, so adding
+        sources double-counts. No source given -> the source scored most recently; 'all' -> every source, labelled."""
+        per_source = dict((await session.execute(select(ShadowScore.source, func.count()).where(
+            ShadowScore.model_version == self.version).group_by(ShadowScore.source))).all())
+        if not source:
+            latest = (await session.execute(select(ShadowScore.source).where(ShadowScore.model_version == self.version)
+                                            .order_by(ShadowScore.scored_at.desc(), ShadowScore.id.desc()).limit(1))).scalar_one_or_none()
+            source = latest or "all"
         cond = [ShadowScore.model_version == self.version]
-        if source:
+        if source != "all":
             cond.append(ShadowScore.source == source)
         total = (await session.execute(select(func.count()).select_from(ShadowScore).where(*cond))).scalar_one()
         by_tier = dict((await session.execute(select(ShadowScore.would_tier, func.count()).where(*cond)
@@ -120,7 +128,9 @@ class ShadowScoringService:
             ShadowScore.user_id, func.max(ShadowScore.risk), func.count(),
             func.sum(case((ShadowScore.would_alert.is_(True), 1), else_=0))).where(*cond)
             .group_by(ShadowScore.user_id).order_by(func.max(ShadowScore.risk).desc()).limit(20))).all()
-        return {"mode": self.mode, "model_version": self.version, "source": source or "all", "sessions": total,
+        return {"mode": self.mode, "model_version": self.version, "source": source, "sessions": total,
+                "available_sources": {k: int(v) for k, v in per_source.items()},
+                "double_counting_possible": source == "all" and len(per_source) > 1,
                 "would_alert": alerts, "would_alert_rate": (alerts / total) if total else 0.0, "by_tier": by_tier,
                 "by_threat_type": by_threat,
                 "top_users_by_max_risk": [{"user": u, "max_risk": float(mx), "sessions": int(n), "would_alert": int(a or 0)}

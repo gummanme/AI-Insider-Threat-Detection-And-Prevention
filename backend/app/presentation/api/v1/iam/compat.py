@@ -46,9 +46,13 @@ class DecisionBody(BaseModel):
 
 
 @router.get("/alerts")
-async def alerts(op: Operator = Depends(analyst), rt: IamRuntime = Depends(get_runtime)):
+async def alerts(include_test: bool = False, op: Operator = Depends(analyst), rt: IamRuntime = Depends(get_runtime)):
+    from backend.app.application.test_data_filter import genuine_alert_clause  # noqa: PLC0415
     async with rt.container.read() as s:
-        rows = (await s.execute(select(SocAlert).order_by(SocAlert.ts.desc(), SocAlert.id.desc()).limit(300))).scalars().all()
+        stmt = select(SocAlert).order_by(SocAlert.ts.desc(), SocAlert.id.desc()).limit(300)
+        if not include_test:
+            stmt = stmt.where(genuine_alert_clause())
+        rows = (await s.execute(stmt)).scalars().all()
         return [alert_dict(a) for a in rows]
 
 

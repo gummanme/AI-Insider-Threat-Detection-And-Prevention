@@ -155,3 +155,36 @@ Deep links for every route, one sign-out, and the source of every number labelle
 | D7 | Test-mode run profile for `soc_e2e`/`soc_latency` that does not weaken the normal configuration (for example a dedicated test operator plus a test-only service key) | D0 | M7 |
 | Parallel | Paper and evidence: decide whether to add Phases B–C4; rebuild the evidence ZIP | after D0 | M8 |
 | Later (needs your decision) | Clean-up of test records; `playbook_min_risk: 70`; risk forgiveness on undo/FP resolution; device/session binding (M11); production runtime (L3) | n/a | M5, M6, M9, M11, L3 |
+
+---
+
+## Progress
+
+**D0 (done, 2026-11-20):**
+* Branch `phase-a-to-c4`, commit `d953cdd` (332 files).
+* Docker's data disk moved to `E:\DockerDesktopWSL`.
+* Logical and physical backups are in `db_backups/`.
+* All 17 fingerprinted tables and the Redis risk scores are identical after the move.
+
+**D1 (done, not committed):** server-side read models with the test-data rule applied on the server.
+
+| Change | Live result |
+|---|---|
+| `/soc/stats` excludes test-generated alerts and their actions by default (`include_test=true` for everything) and reports `test_data` | open alerts **30** (86 with test data); critical 0 (1); undone actions 0 (384); `test_data`: 56 test alerts, all open |
+| `/soc/alerts`, `/soc/actions/log`, `/soc/actions/pending`, `/api/alerts` hide test data by default; alerts carry `is_test` | alert list 30 (86); action log 16 (400) |
+| New `/soc/overview`: one snapshot (alerts by severity, incidents, response, access, detection, audit) | consistent with stats and incidents (30 open, 5 active incidents) |
+| `/detection/shadow/summary` reports one source by default (the most recently scored), lists `available_sources`, and flags `double_counting_possible` for `source=all` | default `event_replay` 171,043 / 3,605; `all` 342,086 flagged |
+
+**Rule change:** the `pytest` fixture model is no longer counted as test data. No live alert uses it; in the test-suite
+it stands in for genuine alerts.
+
+**Tests:** 212 backend tests pass (3 new in `test_read_models.py`).
+
+**Data:** no database record was changed. The SOC console needs no code change; its KPI cards, alert list and
+Prevention badge now receive the filtered numbers.
+
+**Still open for D2:** H3 (alert status follows incident), H4 (`accounts_restricted` is still 1 because of the stale
+AMJ0297 state), M3 (alert ↔ incident link), M4 (incident false-positive feedback).
+
+**Note:** Docker Desktop stopped by itself once during D1 (no error logged; PostgreSQL ran a short crash recovery).
+After a restart, all 17 tables still matched the post-move fingerprint.

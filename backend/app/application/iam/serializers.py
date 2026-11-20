@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from backend.app.domain.detection.test_data import is_test_alert
 from backend.app.domain.iam.clock import iso
 from backend.app.infrastructure.iam.db_models import (
     AccessEvent, EnforcementAction, SocAlert,
@@ -50,6 +51,7 @@ def alert_dict(a: SocAlert, actions: list[EnforcementAction] | None = None) -> d
         "model": a.model,
         "confidence": a.confidence,
         "user_risk": round(a.user_risk_after, 1),
+        "is_test": is_test_alert(a.id, a.model, a.ext_id),
     }
     if actions is not None:
         d["actions"] = [action_dict(x) for x in actions]
