@@ -1,0 +1,116 @@
+{
+  "api": "http://localhost:8000",
+  "employee": "BWP0202",
+  "run_at": "2026-11-20T03:23:18.137511+00:00",
+  "steps": [
+    {
+      "step": "test employee has no restrictions or alerts before the test",
+      "passed": true,
+      "account_state": "active"
+    },
+    {
+      "step": "employee signs in",
+      "passed": true,
+      "status": "authenticated"
+    },
+    {
+      "step": "session is valid",
+      "passed": true
+    },
+    {
+      "step": "before the alert: USB copy allowed",
+      "passed": true
+    },
+    {
+      "step": "before the alert: cloud upload allowed",
+      "passed": true
+    },
+    {
+      "step": "alert ingested and handled",
+      "passed": true,
+      "tier": "terminate",
+      "user_risk": 90.0,
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_to_enforcement_ms": 164.1
+    },
+    {
+      "step": "existing session revoked immediately",
+      "passed": true
+    },
+    {
+      "step": "cloud upload now denied",
+      "passed": true
+    },
+    {
+      "step": "USB copy now denied",
+      "passed": true
+    },
+    {
+      "step": "account requires step-up",
+      "passed": true,
+      "account_state": "restricted"
+    },
+    {
+      "step": "next sign-in needs MFA",
+      "passed": true,
+      "status": "mfa_required"
+    },
+    {
+      "step": "critical alert stages a suspension, not executed",
+      "passed": true,
+      "status": "pending"
+    },
+    {
+      "step": "analyst cannot confirm a suspension",
+      "passed": true,
+      "http": 403
+    },
+    {
+      "step": "lead confirms; suspension executed",
+      "passed": true
+    },
+    {
+      "step": "suspended employee cannot sign in",
+      "passed": true
+    },
+    {
+      "step": "undo restores the account and lifts restrictions",
+      "passed": true,
+      "actions_undone": 10,
+      "account_state": "active"
+    },
+    {
+      "step": "cloud upload allowed again after undo",
+      "passed": true
+    },
+    {
+      "step": "audit chain verifies",
+      "passed": true,
+      "entries_checked": 1357
+    },
+    {
+      "step": "every step left audit entries",
+      "passed": true,
+      "new_entries": 32,
+      "by_event": {
+        "authz.decision": 5,
+        "enforcement.undone": 10,
+        "auth.login": 3,
+        "enforcement.executed": 10,
+        "enforcement.approved": 1,
+        "enforcement.pending": 1,
+        "alert.ingested": 2
+      }
+    }
+  ],
+  "passed": 19,
+  "total": 19,
+  "adapter": "mock (state in the IAM service's PostgreSQL and Redis); no external IdP/EDR"
+}

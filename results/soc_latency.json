@@ -1,0 +1,949 @@
+{
+  "api": "http://localhost:8000",
+  "run_at": "2026-11-17T17:29:28.112012+00:00",
+  "machine": "Windows-11-10.0.26300-SP0",
+  "deployment": "docker compose (backend, PostgreSQL, Redis) on the same laptop; mock enforcement adapter",
+  "employees": 50,
+  "completed": 50,
+  "revoked_at_first_check": 50,
+  "denied_after_alert": 50,
+  "allowed_before_alert": 50,
+  "ingest_ms": {
+    "n": 50,
+    "median": 43.752400029916316,
+    "mean": 58.188528002938256,
+    "p95": 107.8603249741718,
+    "min": 38.45230001024902,
+    "max": 132.47840001713485,
+    "std": 25.361555799896173
+  },
+  "revoke_check_ms": {
+    "n": 50,
+    "median": 5.785199988167733,
+    "mean": 6.469742006156594,
+    "p95": 8.50363996287342,
+    "min": 5.031700013205409,
+    "max": 14.743699983227998,
+    "std": 1.7112089383455895
+  },
+  "login_decision_ms": {
+    "n": 50,
+    "median": 25.98045000922866,
+    "mean": 77.30917800450698,
+    "p95": 62.449804996140244,
+    "min": 21.19280002079904,
+    "max": 2293.2587999966927,
+    "std": 320.62219511453515
+  },
+  "authz_decision_ms": {
+    "n": 50,
+    "median": 14.991349977208301,
+    "mean": 28.545515997102484,
+    "p95": 64.05921501282137,
+    "min": 12.584199954289943,
+    "max": 66.4787000278011,
+    "std": 20.813949460344134
+  },
+  "runs": [
+    {
+      "user": "AAF0791",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 55.92509999405593,
+      "revoke_check_ms": 7.742699992377311,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AAL0706",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 44.65610004262999,
+      "revoke_check_ms": 5.83599996753037,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AAM0658",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 42.34230000292882,
+      "revoke_check_ms": 6.057000020518899,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AAN0823",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 42.61730000143871,
+      "revoke_check_ms": 5.5822000140324235,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AAS0442",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 48.1541000190191,
+      "revoke_check_ms": 7.0940000005066395,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AAV0450",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 109.25869998754933,
+      "revoke_check_ms": 8.208799990825355,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AAW0353",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 102.44079999392852,
+      "revoke_check_ms": 7.775300007779151,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "ABC0253",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 86.86790004139766,
+      "revoke_check_ms": 5.325899983290583,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "ABH0663",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 42.04620001837611,
+      "revoke_check_ms": 5.883300036657602,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "ABM0845",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 106.15119995782152,
+      "revoke_check_ms": 11.169100005645305,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "ABN0239",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 132.47840001713485,
+      "revoke_check_ms": 14.743699983227998,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "ACV0812",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 85.31449997099116,
+      "revoke_check_ms": 6.685200030915439,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "ADC0391",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 43.78420003922656,
+      "revoke_check_ms": 5.877399991732091,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "ADD0846",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 48.767099971883,
+      "revoke_check_ms": 7.27630004985258,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "ADF0397",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 38.45230001024902,
+      "revoke_check_ms": 5.538400029763579,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AES0827",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 40.18449998693541,
+      "revoke_check_ms": 5.521100014448166,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AGB0186",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 47.55919997114688,
+      "revoke_check_ms": 5.61980000929907,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AGB0643",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 58.00790002103895,
+      "revoke_check_ms": 7.6994000119157135,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AHC0142",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 104.11320003913715,
+      "revoke_check_ms": 7.6583000482060015,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AHD0848",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 42.94309997931123,
+      "revoke_check_ms": 5.193400022108108,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AHG0634",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 86.36509999632835,
+      "revoke_check_ms": 5.613499961327761,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AHM0410",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 41.733200021553785,
+      "revoke_check_ms": 5.403400049544871,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AIB0948",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 96.778400009498,
+      "revoke_check_ms": 7.735099992714822,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AIH0675",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 42.09960001753643,
+      "revoke_check_ms": 6.038599996827543,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AIM0627",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 89.25059996545315,
+      "revoke_check_ms": 5.688100005500019,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AIP0394",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 40.75350001221523,
+      "revoke_check_ms": 5.2288000006228685,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AIP0982",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 42.50719997799024,
+      "revoke_check_ms": 5.604100006166846,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AIS0405",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 42.90579998632893,
+      "revoke_check_ms": 6.250800041016191,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AJC0840",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 43.72060002060607,
+      "revoke_check_ms": 5.2485999767668545,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AJD0074",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 44.00689998874441,
+      "revoke_check_ms": 5.734400008805096,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AJH0175",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 50.11070001637563,
+      "revoke_check_ms": 7.686099968850613,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AJL0462",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 41.269399982411414,
+      "revoke_check_ms": 5.154400016181171,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AJN0607",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 44.13669998757541,
+      "revoke_check_ms": 5.679399997461587,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AJP0723",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 38.77500002272427,
+      "revoke_check_ms": 5.626300000585616,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AJR0319",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 46.44100001314655,
+      "revoke_check_ms": 8.291999984066933,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AJR0932",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 41.651499981526285,
+      "revoke_check_ms": 5.44490001630038,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AKC0924",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 40.85369996028021,
+      "revoke_check_ms": 6.041900021955371,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AKF0709",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 109.9891000194475,
+      "revoke_check_ms": 8.111000002827495,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AKH0758",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 41.20620002504438,
+      "revoke_check_ms": 5.6427999516017735,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AKK0329",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 39.27319997455925,
+      "revoke_check_ms": 6.161099998280406,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AKR0057",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 42.68779995618388,
+      "revoke_check_ms": 5.527400004211813,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AKW0167",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 41.77339997841045,
+      "revoke_check_ms": 5.633799999486655,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "ALB0892",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 43.35430002538487,
+      "revoke_check_ms": 5.031700013205409,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "ALC0788",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 42.978800018318,
+      "revoke_check_ms": 6.397600052878261,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "ALD0529",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 43.08710002806038,
+      "revoke_check_ms": 5.510799994226545,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "ALD0544",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 40.227700024843216,
+      "revoke_check_ms": 5.314400012139231,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "ALH0402",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 42.24550002254546,
+      "revoke_check_ms": 5.5050000082701445,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AMH0464",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 58.65500000072643,
+      "revoke_check_ms": 8.676799945533276,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AMH0794",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 83.59170000767335,
+      "revoke_check_ms": 5.91160001931712,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AMR0318",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 84.93360003922135,
+      "revoke_check_ms": 5.105400050524622,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    }
+  ]
+}

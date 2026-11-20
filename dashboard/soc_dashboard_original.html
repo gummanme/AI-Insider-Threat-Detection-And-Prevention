@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Insider Threat SOC Console</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e1419;--panel:#151d25;--panel2:#1b2630;--line:#26333f;--tx:#e4ebf1;--mut:#8497a8;
+--crit:#ff5d5d;--high:#ff9f43;--med:#f5d547;--low:#4cc9a7;--acc:#5aa9ff;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--tx);font:14px/1.45 Barlow,system-ui,sans-serif;min-height:100vh}
+h1,h2,h3,.num{font-family:'Barlow Semi Condensed',Barlow,sans-serif}
+header{display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:20px;font-weight:700;letter-spacing:.3px}
+.sp{flex:1}
+.conn{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:13px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--med)}
+.dot.on{background:var(--low);box-shadow:0 0 0 4px #4cc9a733}
+#clock{color:var(--mut);font-variant-numeric:tabular-nums}
+main{padding:20px 24px;max-width:1500px;margin:0 auto}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--k,var(--acc));border-radius:6px;padding:12px 14px}
+.kpi .num{font-size:34px;font-weight:700;line-height:1.1}
+.kpi span{color:var(--mut);font-size:13px}
+nav{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px}
+nav button{background:none;border:0;color:var(--mut);font:600 15px 'Barlow Semi Condensed',sans-serif;padding:10px 16px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+nav button.on{color:var(--tx);border-color:var(--acc)}
+nav b{background:var(--crit);color:#fff;border-radius:10px;padding:0 7px;margin-left:6px;font-size:12px}
+nav b:empty{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.tools{display:flex;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+select,input{background:var(--panel2);color:var(--tx);border:1px solid var(--line);border-radius:5px;padding:6px 9px;font:inherit}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:760px}
+th{text-align:left;font-weight:500;color:var(--mut);padding:9px 12px;border-bottom:1px solid var(--line);font-size:13px}
+td{padding:9px 12px;border-bottom:1px solid #1e2a34;vertical-align:middle}
+tbody tr.row{cursor:pointer}
+tbody tr.row:hover{background:var(--panel2)}
+.sev{display:inline-block;min-width:64px;text-align:center;padding:1px 8px;border-radius:4px;font-weight:600;font-size:12px;color:#10161b;background:var(--c)}
+.sev.critical{--c:var(--crit)}.sev.high{--c:var(--high)}.sev.medium{--c:var(--med)}.sev.low{--c:var(--low)}
+.bar{height:6px;background:var(--line);border-radius:3px;width:70px;display:inline-block;vertical-align:middle;margin-right:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--c,var(--acc))}
+.st{color:var(--mut)}.st.open{color:var(--high)}.st.contained{color:var(--low)}.st.pending{color:var(--high)}.st.approved{color:var(--low)}.st.denied{color:var(--crit)}
+button.b{background:var(--panel2);color:var(--tx);border:1px solid var(--line);border-radius:5px;padding:5px 11px;font:600 13px Barlow,sans-serif;cursor:pointer}
+button.b:hover{border-color:var(--acc)}
+button.ok{background:#1d4d41;border-color:#2c7a67}button.no,button.danger{background:#5a2226;border-color:#8c3a40}
+button.b:focus-visible,nav button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.grid2{display:grid;grid-template-columns:1.4fr 1fr;gap:14px}
+@media(max-width:980px){.grid2{grid-template-columns:1fr}}
+.card h3{padding:12px 14px;border-bottom:1px solid var(--line);font-size:16px}
+.queue{padding:12px 14px;border-bottom:1px solid #1e2a34}
+.queue .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.queue p{color:var(--mut);margin-top:2px}
+.log{padding:8px 14px;border-bottom:1px solid #1e2a34;font-size:13px}
+.log time{color:var(--mut);margin-right:8px}
+.empty{padding:26px;text-align:center;color:var(--mut)}
+#drawer{position:fixed;top:0;right:0;height:100%;width:min(440px,100%);background:var(--panel);border-left:1px solid var(--line);transform:translateX(100%);transition:transform .2s;padding:20px;overflow:auto;z-index:5}
+#drawer.open{transform:none}
+#drawer h2{font-size:20px;margin:8px 0}
+#drawer dl{display:grid;grid-template-columns:110px 1fr;gap:6px 10px;margin:14px 0}
+#drawer dt{color:var(--mut)}
+#drawer ul{padding-left:18px;margin:6px 0 14px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--acc);padding:10px 16px;border-radius:6px;z-index:9;display:none}
+.hide{display:none}
+@media(prefers-reduced-motion:reduce){#drawer{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Insider Threat SOC Console</h1>
+  <div class="conn"><span class="dot" id="dot"></span><span id="connTxt">Starting…</span></div>
+  <div class="sp"></div>
+  <div id="clock"></div>
+</header>
+<main>
+  <section class="kpis" id="kpis"></section>
+  <nav id="tabs">
+    <button data-t="alerts" class="on">Alerts <b id="bA"></b></button>
+    <button data-t="prevention">Prevention <b id="bP"></b></button>
+    <button data-t="activity">User activity &amp; login approval <b id="bL"></b></button>
+  </nav>
+
+  <section id="alerts">
+    <div class="card">
+      <div class="tools">
+        <select id="fSev"><option value="">All severities</option><option>critical</option><option>high</option><option>medium</option><option>low</option></select>
+        <select id="fSt"><option value="">All statuses</option><option>open</option><option>contained</option><option>dismissed</option></select>
+        <input id="fQ" placeholder="Search user or threat" aria-label="Search alerts">
+      </div>
+      <div class="tw"><table><thead><tr><th>Time</th><th>User</th><th>Threat</th><th>Severity</th><th>AI risk score</th><th>Status</th></tr></thead><tbody id="aBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="prevention" class="hide">
+    <div class="grid2">
+      <div class="card"><h3>Awaiting response</h3><div id="pQueue"></div></div>
+      <div class="card"><h3>Action log</h3><div id="pLog"></div></div>
+    </div>
+  </section>
+
+  <section id="activity" class="hide">
+    <div class="card">
+      <div class="tools">
+        <select id="fAct"><option value="">All activity</option><option value="pending">Needs approval</option><option value="flagged">Flagged</option></select>
+        <input id="fU" placeholder="Search user, IP or action" aria-label="Search activity">
+      </div>
+      <div class="tw"><table><thead><tr><th>Time</th><th>User</th><th>Activity</th><th>Source</th><th>Reason</th><th>Decision</th></tr></thead><tbody id="uBody"></tbody></table></div>
+    </div>
+  </section>
+</main>
+
+<aside id="drawer" aria-label="Alert details"></aside>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ============ CONNECT TO YOUR PROJECT ============
+   Point API_BASE at your detection backend. If it is unreachable the console
+   runs on simulated data so you can preview the UI.
+
+   GET  {alerts}   -> [{id,time,user,threat,severity,score(0-100),status,source_ip,device,indicators:[...],model,confidence}]
+   GET  {activity} -> [{id,time,user,activity,ip,location,device,flagged,reason,decision:'pending'|'approved'|'denied'|null}]
+   POST {action}   -> body {action,alert_id,user,analyst}   action: terminate_session | suspend_account | require_mfa | block_device | dismiss
+   POST {decision} -> body {decision:'approved'|'denied',event_id,user,analyst}
+   Your backend needs CORS enabled (e.g. flask-cors) if this file is opened directly from disk. */
+const CONFIG={
+  API_BASE:'http://localhost:5000', POLL_MS:5000, ANALYST:'analyst.jonna',
+  EP:{alerts:'/api/alerts',activity:'/api/activity',action:'/api/alerts/{id}/action',decision:'/api/activity/{id}/decision'}
+};
+
+const ACTIONS={
+  terminate_session:['Terminate session','danger','Terminated active session for'],
+  suspend_account:['Suspend account','danger','Suspended account of'],
+  require_mfa:['Force MFA re-verify','b','Forced MFA re-verification for'],
+  block_device:['Block device','b','Blocked device used by'],
+  dismiss:['Mark false positive','b','Dismissed alert for']
+};
+const S={alerts:[],activity:[],log:[],live:false};
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ago=t=>{const m=Math.round((Date.now()-new Date(t))/60000);return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'};
+const sevColor=s=>({critical:'var(--crit)',high:'var(--high)',medium:'var(--med)',low:'var(--low)'}[s]||'var(--acc)');
+
+/* ---------- API layer ---------- */
+async function api(path,opt){
+  const r=await fetch(CONFIG.API_BASE+path,Object.assign({headers:{'Content-Type':'application/json'}},opt));
+  if(!r.ok)throw new Error(r.status);return r.json();
+}
+async function load(){
+  try{
+    const [a,u]=await Promise.all([api(CONFIG.EP.alerts),api(CONFIG.EP.activity)]);
+    S.alerts=a;S.activity=u;S.live=true;
+  }catch(e){
+    if(S.live||!S.alerts.length)seedDemo();
+    S.live=false;
+  }
+  render();
+}
+async function send(kind,id,body,apply,msg){
+  if(S.live){try{await api(CONFIG.EP[kind].replace('{id}',id),{method:'POST',body:JSON.stringify(body)})}
+    catch(e){return toast('Action failed. Backend returned an error.')}}
+  apply();toast(msg);render();
+}
+
+/* ---------- actions ---------- */
+function act(id,action){
+  const a=S.alerts.find(x=>x.id==id);if(!a)return;
+  const [label,,past]=ACTIONS[action];
+  if(action!=='dismiss'&&!confirm(label+' for '+a.user+'?'))return;
+  send('action',id,{action,alert_id:id,user:a.user,analyst:CONFIG.ANALYST},()=>{
+    a.status=action==='dismiss'?'dismissed':'contained';
+    S.log.unshift({time:new Date(),text:past+' '+a.user+' ('+a.threat+')'});
+  },label+': done');
+  closeDrawer();
+}
+function decide(id,d){
+  const e=S.activity.find(x=>x.id==id);if(!e)return;
+  send('decision',id,{decision:d,event_id:id,user:e.user,analyst:CONFIG.ANALYST},()=>{
+    e.decision=d;
+    S.log.unshift({time:new Date(),text:(d==='approved'?'Approved':'Denied')+' '+e.activity+' for '+e.user});
+  },'Activity '+d);
+}
+
+/* ---------- render ---------- */
+function render(){
+  $('#dot').className='dot'+(S.live?' on':'');
+  $('#connTxt').textContent=S.live?'Connected to '+CONFIG.API_BASE:'Demo mode: backend not reachable';
+  const open=S.alerts.filter(a=>a.status==='open'),pend=S.activity.filter(e=>e.decision==='pending');
+  const crit=open.filter(a=>a.severity==='critical').length;
+  const done=S.log.length;
+  $('#kpis').innerHTML=[['Open alerts',open.length,'var(--high)'],['Critical',crit,'var(--crit)'],['Logins awaiting approval',pend.length,'var(--med)'],['Actions taken',done,'var(--low)']]
+    .map(k=>`<div class="kpi" style="--k:${k[2]}"><div class="num">${k[1]}</div><span>${k[0]}</span></div>`).join('');
+  $('#bA').textContent=open.length||'';$('#bP').textContent=open.length||'';$('#bL').textContent=pend.length||'';
+
+  const sv=$('#fSev').value,st=$('#fSt').value,q=$('#fQ').value.toLowerCase();
+  const al=S.alerts.filter(a=>(!sv||a.severity===sv)&&(!st||a.status===st)&&(!q||(a.user+a.threat).toLowerCase().includes(q)));
+  $('#aBody').innerHTML=al.length?al.map(a=>`<tr class="row" data-id="${esc(a.id)}"><td>${ago(a.time)}</td><td>${esc(a.user)}</td><td>${esc(a.threat)}</td>
+    <td><span class="sev ${esc(a.severity)}">${esc(a.severity)}</span></td>
+    <td><span class="bar" style="--c:${sevColor(a.severity)}"><i style="width:${+a.score||0}%"></i></span>${+a.score||0}</td>
+    <td class="st ${esc(a.status)}">${esc(a.status)}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">No alerts match these filters.</td></tr>';
+
+  $('#pQueue').innerHTML=open.length?open.sort((a,b)=>b.score-a.score).map(a=>`<div class="queue">
+    <div><span class="sev ${esc(a.severity)}">${esc(a.severity)}</span> <b>${esc(a.user)}</b>: ${esc(a.threat)}</div>
+    <p>Risk ${+a.score} · ${ago(a.time)} · ${esc(a.source_ip||'')}</p>
+    <div class="acts">${Object.keys(ACTIONS).map(k=>`<button class="b ${ACTIONS[k][1]==='danger'?'danger':''}" data-act="${k}" data-id="${esc(a.id)}">${ACTIONS[k][0]}</button>`).join('')}</div></div>`).join(''):'<div class="empty">Nothing waiting. All alerts have a response.</div>';
+  $('#pLog').innerHTML=S.log.length?S.log.slice(0,30).map(l=>`<div class="log"><time>${l.time.toLocaleTimeString()}</time>${esc(l.text)}</div>`).join(''):'<div class="empty">Actions you take will be recorded here.</div>';
+
+  const fa=$('#fAct').value,fu=$('#fU').value.toLowerCase();
+  const ev=S.activity.filter(e=>(!fa||(fa==='pending'?e.decision==='pending':e.flagged))&&(!fu||(e.user+e.ip+e.activity).toLowerCase().includes(fu)));
+  $('#uBody').innerHTML=ev.length?ev.map(e=>`<tr><td>${ago(e.time)}</td><td>${esc(e.user)}</td><td>${esc(e.activity)}</td>
+    <td>${esc(e.ip)}<br><span class="st">${esc(e.location||'')} ${esc(e.device||'')}</span></td>
+    <td>${e.flagged?esc(e.reason):'<span class="st">Normal</span>'}</td>
+    <td>${e.decision==='pending'?`<button class="b ok" data-dec="approved" data-id="${esc(e.id)}">Approve</button> <button class="b no" data-dec="denied" data-id="${esc(e.id)}">Deny</button>`
+      :e.decision?`<span class="st ${esc(e.decision)}">${esc(e.decision)}</span>`:'<span class="st">Auto-allowed</span>'}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">No activity matches.</td></tr>';
+}
+
+/* ---------- drawer ---------- */
+function openDrawer(id){
+  const a=S.alerts.find(x=>x.id==id);if(!a)return;
+  $('#drawer').innerHTML=`<button class="b" id="dClose">Close</button>
+    <h2>${esc(a.threat)}</h2><span class="sev ${esc(a.severity)}">${esc(a.severity)}</span>
+    <dl><dt>User</dt><dd>${esc(a.user)}</dd><dt>Detected</dt><dd>${new Date(a.time).toLocaleString()}</dd>
+    <dt>Risk score</dt><dd>${+a.score}/100</dd><dt>Model</dt><dd>${esc(a.model||'n/a')}${a.confidence?' ('+Math.round(a.confidence*100)+'% confidence)':''}</dd>
+    <dt>Source IP</dt><dd>${esc(a.source_ip||'n/a')}</dd><dt>Device</dt><dd>${esc(a.device||'n/a')}</dd><dt>Status</dt><dd>${esc(a.status)}</dd></dl>
+    <h3>Why it was flagged</h3><ul>${(a.indicators||['No indicators provided']).map(i=>`<li>${esc(i)}</li>`).join('')}</ul>
+    ${a.status==='open'?`<h3>Respond</h3><div class="acts" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${Object.keys(ACTIONS).map(k=>`<button class="b ${ACTIONS[k][1]==='danger'?'danger':''}" data-act="${k}" data-id="${esc(a.id)}">${ACTIONS[k][0]}</button>`).join('')}</div>`:''}`;
+  $('#drawer').classList.add('open');$('#dClose').focus();
+}
+function closeDrawer(){$('#drawer').classList.remove('open')}
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2600)}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target;
+  if(t.closest('#tabs button')){const k=t.closest('button').dataset.t;
+    document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===k));
+    ['alerts','prevention','activity'].forEach(s=>$('#'+s).classList.toggle('hide',s!==k));return}
+  if(t.dataset.act)return act(t.dataset.id,t.dataset.act);
+  if(t.dataset.dec)return decide(t.dataset.id,t.dataset.dec);
+  if(t.id==='dClose')return closeDrawer();
+  const row=t.closest('tr.row');if(row)openDrawer(row.dataset.id);
+});
+['fSev','fSt','fQ','fAct','fU'].forEach(i=>$('#'+i).addEventListener('input',render));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
+
+/* ---------- demo data (used only when the backend is unreachable) ---------- */
+const NAMES=['a.mehta','r.iyer','s.nair','k.fernandes','d.rao','p.sharma','m.khan','t.george'];
+const THREATS=[['Bulk file download before resignation','high',['Downloaded 2,300 files in 12 min (baseline: 40)','HR flag: notice period active','Copied to USB device']],
+  ['Privilege escalation attempt','critical',['Requested domain admin role','No prior admin activity','Outside change window']],
+  ['After-hours database access','medium',['Login at 02:14, outside normal 09:00–18:00','Queried customer PII table']],
+  ['Unusual data upload to personal cloud','high',['1.8 GB sent to unrecognized storage domain','DLP policy match: source code']],
+  ['Repeated failed access to restricted share','low',['14 denied attempts in 6 min','Share belongs to Finance']]];
+const ACTS=[['VPN login','Login from new country'],['Opened payroll export','Accessed outside own department'],['Login','Impossible travel between two cities'],['Disabled endpoint agent','Security tool tampering'],['Login',''],['Opened email','']];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+let nid=100;
+function mkAlert(min){const t=pick(THREATS);return{id:++nid,time:Date.now()-min*60000,user:pick(NAMES),threat:t[0],severity:t[1],score:{critical:93,high:81,medium:62,low:38}[t[1]]+Math.floor(Math.random()*6),
+  status:'open',source_ip:'10.4.'+Math.floor(Math.random()*90)+'.'+Math.floor(Math.random()*250),device:'WS-'+Math.floor(1000+Math.random()*8000),indicators:t[2],model:'Isolation Forest + LSTM',confidence:0.8+Math.random()*0.18}}
+function mkEvent(min){const a=pick(ACTS);return{id:++nid,time:Date.now()-min*60000,user:pick(NAMES),activity:a[0],ip:'10.4.'+Math.floor(Math.random()*90)+'.'+Math.floor(Math.random()*250),location:pick(['Bengaluru','Pune','Chennai','Lagos','Frankfurt']),device:pick(['Laptop','Mobile','Unmanaged PC']),
+  flagged:!!a[1],reason:a[1],decision:a[1]?'pending':null}}
+function seedDemo(){
+  S.alerts=[];S.activity=[];
+  for(let i=0;i<8;i++)S.alerts.push(mkAlert(i*17+2));
+  for(let i=0;i<12;i++)S.activity.push(mkEvent(i*4+1));
+  S.alerts.sort((a,b)=>b.time-a.time);S.activity.sort((a,b)=>b.time-a.time);
+}
+setInterval(()=>{
+  if(S.live)return load();
+  S.activity.unshift(mkEvent(0));S.activity=S.activity.slice(0,60);
+  if(Math.random()<.3)S.alerts.unshift(mkAlert(0));
+  render();
+},CONFIG.POLL_MS);
+setInterval(()=>$('#clock').textContent=new Date().toLocaleString(),1000);
+load();
+</script>
+</body>
+</html>

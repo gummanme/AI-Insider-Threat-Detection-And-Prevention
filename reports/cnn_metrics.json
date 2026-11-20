@@ -1,0 +1,18 @@
+{
+  "model_name": "CNN Autoencoder",
+  "architecture": "1D Temporal Convolutional Neural Network",
+  "parameters": 119322,
+  "sessions_evaluated": 10000,
+  "best_val_loss": 0.25007384022076923,
+  "anomaly_threshold": 0.704461199045181,
+  "flagged_anomalies": 494,
+  "anomaly_rate_percent": 4.94,
+  "score_stats": {
+    "min": 0.049432992935180664,
+    "mean": 0.19800123130679131,
+    "p50": 0.0973830334842205,
+    "p90": 0.4994090706110001,
+    "p95": 0.704461199045181,
+    "max": 1.486169457435608
+  }
+}

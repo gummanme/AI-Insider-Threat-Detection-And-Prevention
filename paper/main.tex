@@ -1,0 +1,801 @@
+% =====================================================================================
+% AI-ITDPS journal manuscript, IEEE Access template (ieeeaccess.cls, version 2024-04-29,
+% downloaded from ieeeaccess.ieee.org; class, font and logo files are in this folder).
+% The earlier IEEEtran draft is kept in archive/main_ieeetran_draft.tex.
+%
+% Number sources (no hand-typed results):
+%   generated/numbers.tex, generated/tab_*.tex, figures/*.pdf
+%        written by eval/make_paper_assets.py from results/ (metrics, latency, hardware)
+%   results/labels_summary.json        dataset, labels, split sizes
+%   results/soc_e2e.json               end-to-end IAM/SOC test
+%   reports/cert_label_evaluation.json transductive diagnostic of the stored scores
+% Build: pdflatex main; bibtex main; pdflatex main; pdflatex main   (or Overleaf).
+% Static check without LaTeX: python check_manuscript.py
+% =====================================================================================
+\documentclass{ieeeaccess}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{url}
+
+\newcommand{\pending}[1]{\textcolor{red}{\textbf{[PENDING: #1]}}}
+\newcommand{\todo}[1]{\textcolor{orange}{\textbf{[TODO: #1]}}}
+\newcommand{\status}[1]{\textsc{#1}}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\IfFileExists{generated/numbers.tex}{\input{generated/numbers.tex}}{}
+
+\begin{document}
+\history{Date of publication xxxx 00, 0000, date of current version xxxx 00, 0000.}
+\doi{10.1109/ACCESS.2024.0429000}
+
+\title{AI-ITDPS: Multi-View Insider-Threat Detection Coupled With Risk-Adaptive Identity and Access Management and
+Auditable Automated Response}
+\author{\uppercase{Medha Gourayya}\authorrefmark{1}, \uppercase{Ethadi Sushma}\authorrefmark{1},
+\uppercase{Chetan M}\authorrefmark{1}, \uppercase{Vedanth J}\authorrefmark{1}, \uppercase{Rachana J}\authorrefmark{1},
+and \uppercase{Nandan Gowda T M}\authorrefmark{1}}
+\address[1]{Department of Computer Science and Engineering (IoT \& Cybersecurity including Blockchain),
+B.M.S. College of Engineering, Bengaluru, Karnataka, India}
+\tfootnote{\todo{Funding statement, or ``This work received no external funding.''}}
+
+\markboth
+{Gourayya \headeretal: AI-ITDPS: Insider-Threat Detection With Risk-Adaptive IAM}
+{Gourayya \headeretal: AI-ITDPS: Insider-Threat Detection With Risk-Adaptive IAM}
+
+\corresp{Corresponding author: \todo{name (e-mail address)}.}
+
+\begin{abstract}
+Insider threats are hard to detect because harmful actions use valid credentials, and hard to contain because most
+detectors stop at a score that an analyst must turn into access changes by hand. We present AI-ITDPS, an implemented
+system that couples unsupervised insider-threat detection with identity and access management. An isolation forest,
+sequence autoencoders and a graph autoencoder score user sessions; the fused score drives a decaying user risk that
+is used for risk-adaptive sign-in, attribute-based authorization and a declarative response policy. Its actions are
+executed under safeguards (staged suspension, two-person approval, rate limiting, undo), and every decision enters a
+hash-chained audit log. We evaluate the detectors on the CERT r4.2 dataset, labelled from its answer files, under
+time-ordered and user-disjoint protocols with five seeds, baselines and ablations. The isolation
+forest ranks sessions best, at about five times the chance level of precision-recall area (\TIFPR{} against
+\TRandomPR), while the deployed fusion is worse than the isolation forest alone and the sequence autoencoder is at
+chance. Within a budget of 1,000 alerts, session-level detection of individual insiders does not exceed random
+ranking, whereas user-level ranking is six to eight times better than chance. An end-to-end test of the response layer
+passes all \EtoEPassed{} checks, and alerts change access in a median of \LatIngestMed{} milliseconds. Replaying the
+deployed policy on the detectors' output would have restricted \RpBlocked{} accounts, \RpBlockedInnocent{} of them
+without malicious activity, which motivates analyst-confirmed enforcement until detection improves. Enforcement acts on
+simulated targets only.
+\end{abstract}
+
+\begin{keywords}
+Anomaly detection, attribute-based access control, automated incident response, CERT insider threat dataset, graph
+neural networks, identity and access management, insider threat detection, LSTM autoencoder, risk-adaptive
+authentication, tamper-evident logging.
+\end{keywords}
+
+\titlepgskip=-21pt
+
+\maketitle
+
+% =====================================================================================
+\section{Introduction}
+An insider threat is a security risk that originates from people who hold legitimate access to an
+organization's systems: employees, contractors or partners who misuse that access, deliberately or not
+\cite{homoliak2019insight}. Unlike external intrusions, insider actions pass authentication and frequently stay within
+granted permissions, so perimeter controls and signature-based detection give little purchase. Detection therefore
+relies on behavioral analytics: learning what is normal for a user, a device or a peer group and flagging deviations
+\cite{chandola2009anomaly,yuan2021deep}.
+
+Two problems limit how much such analytics help in practice. The first is \emph{evaluation}. Insider incidents are rare
+and seldom labelled, so many systems are reported through anomaly rates or score distributions that are fixed by
+a contamination or percentile parameter rather than by detection quality \cite{goldstein2016comparative,arp2022dos}.
+The widely used CERT insider-threat data sets \cite{glasser2013bridging,lindauer2020cert} do provide ground truth in
+their answer files, yet evaluation protocols differ widely in granularity, in how training and test data are separated
+in time, and in whether precision is reported at a realistic analyst workload \cite{le2020granularity,saito2015pr}.
+The second is \emph{actionability}. A detector produces a score; containing a threat requires changing access: ending
+sessions, requiring re-authentication, restricting resources, isolating a device or suspending an account. In most
+published systems that step is left to an analyst outside the system, so the time from detection to containment, the
+consistency of the response and its auditability are not addressed. Conversely, risk-based authentication
+\cite{freeman2016rba,wiefling2019rba} and zero-trust architectures \cite{rose2020zta} assume a risk signal is
+available, but rarely specify where it comes from or how it should change access.
+
+This paper describes AI-ITDPS, which joins the two sides in one implemented system. A multi-view detection layer scores
+sessions from three complementary representations: a tabular session profile, the ordered event sequence, and the
+user--device interaction graph. A fusion stage combines the views into a session risk. An IAM control plane converts
+calibrated alerts into a decaying per-user risk and uses it in three places: when a user signs in, when an application
+asks whether an action is allowed, and when a declarative response policy decides what to do about an alert. Because
+automated responses can harm legitimate users if a model misfires, the response layer enforces safeguards and keeps a
+tamper-evident record of every decision. Analysts work through a security operations center (SOC) console that shows
+alerts, staged actions, held sign-ins and an identity view built from the organization's login history.
+
+An earlier, unpublished version of this work described the detection components and dashboard without
+ground-truth evaluation and with the SOC console disconnected from any backend. This paper replaces that description
+with the implemented system, evaluates it against the CERT answer files, and adds the IAM and response layers.
+
+\subsection*{Contributions}
+\begin{enumerate}
+  \item \textbf{A closed detection-to-access-control loop.} We design and implement a pipeline in which the output of
+  unsupervised insider-threat detectors changes authentication, authorization and session state through a declarative
+  policy and swappable enforcement adapters, rather than ending at an analyst dashboard
+  (Sections~\ref{sec:method-iam}--\ref{sec:method-response}).
+  \item \textbf{Risk-adaptive access decisions driven by behavioral risk.} Detector-derived user risk is combined with
+  sign-in context (new country, impossible travel, new device, working hours) for step-up, hold or deny decisions,
+  and with role, attribute, time and restriction checks for authorization (Section~\ref{sec:method-iam}).
+  \item \textbf{Safeguarded, reversible and auditable automation.} The response layer stages destructive actions for
+  confirmation, requires two people for privileged accounts, forbids self-action, rate-limits automatic disruptive
+  actions, stores the prior state of every action for undo, and records all decisions in a hash-chained log protected
+  by a database trigger (Section~\ref{sec:method-response}).
+  \item \textbf{A leakage-aware, label-based evaluation on CERT r4.2.} We derive session labels from the answer files,
+  evaluate under time-ordered and user-disjoint protocols with five seeds, user-level bootstrap confidence intervals,
+  classical baselines, fusion alternatives and ablations, and report precision at fixed alert budgets and detection
+  delay against a random-ranking reference (Sections~\ref{sec:setup}--\ref{sec:results}).
+  \item \textbf{Measuring the effect of detection quality on access decisions.} We replay the deployed response policy
+  on the detectors' real test-period output and quantify how many accounts with and without malicious activity would be
+  restricted; the replay exposed a policy design flaw, which we fixed with a tested gating parameter
+  (Section~\ref{sec:results}).
+  \item \textbf{An honest account of what works.} We separate implemented, tested, simulated and proposed components
+  (Table~\ref{tab:status}) and report negative findings: the deployed fusion is worse than its best input, the sequence
+  autoencoder is at chance, and session-level detection of individual insiders does not exceed random ranking.
+\end{enumerate}
+
+\subsection*{Novelty}
+Individual building blocks (isolation forests, sequence autoencoders, graph autoencoders, risk-based authentication,
+RBAC/ABAC, hash-chained logs) are established. The contribution of AI-ITDPS is their integration into one evaluated
+system in which (i) behavioral risk is the shared currency between detection and access control, (ii) automated
+containment is constrained by explicit safeguards designed for the failure modes of unsupervised detectors, and
+(iii) the detectors are assessed against ground truth with protocols that avoid temporal and user leakage. Most
+CERT-based insider-threat studies \cite{tuor2017deep,le2020granularity,le2021ensemble,yuan2021deep,cai2024lan}
+evaluate detection only. Recent work has begun to attach automated privilege containment to insider-threat scores
+\cite{alkharabsheh2026aibitd}; we add risk-adaptive authentication and authorization driven by the same risk, explicit
+safeguards against misfiring detectors, tamper-evident auditing, and an end-to-end test of the enforcement path
+together with a leakage-aware evaluation of the detectors that feed it.
+
+\begin{table}[!t]
+\centering
+\caption{Status of each component. \status{Tested}: automated tests pass; \status{E2E}: exercised end to end on a
+containerized deployment; \status{Simulated}: acts on the system's own state rather than an external product.}
+\label{tab:status}
+\footnotesize
+\begin{tabular}{@{}p{3.6cm}p{4.4cm}@{}}
+\toprule
+Component & Status \\
+\midrule
+Session construction, features & Implemented \\
+Isolation Forest, LSTM-AE, CNN-AE, GraphSAGE GAE (weekly graphs) & Implemented; evaluated (time-ordered and user-disjoint, five seeds) \\
+Weighted risk fusion, risk bands & Implemented; evaluated; worse than Isolation Forest alone \\
+SHAP (Isolation Forest only) & Implemented \\
+Template evidence report (``GraphRAG'') & Implemented; no language model \\
+Risk-adaptive login, TOTP MFA, revocable sessions & Implemented, \status{Tested}, \status{E2E} \\
+RBAC/ABAC, JIT roles, cross-department hold & Implemented, \status{Tested} \\
+Response policy, playbooks, safeguards, undo & Implemented, \status{Tested}, \status{E2E}; replayed offline on detector output \\
+Enforcement adapter & Mock adapter \status{Simulated}; Keycloak, Azure AD, EDR, proxy are stubs (proposed) \\
+Hash-chained audit log, append-only trigger & Implemented, \status{Tested}, verified on PostgreSQL \\
+SOC console, employee workspace & Implemented, \status{Tested}, \status{E2E} \\
+Geolocation of sign-ins & \status{Simulated} (CERT has no network data) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The remainder of the paper is organized as follows. Section~\ref{sec:related} reviews related work.
+Section~\ref{sec:problem} formalizes the problem and threat model. Section~\ref{sec:method} describes the method:
+data and sessions, detectors, fusion, explanation, IAM and the response layer. Section~\ref{sec:setup} gives the
+experimental setup, Section~\ref{sec:results} the results, and Sections~\ref{sec:discussion}--\ref{sec:conclusion}
+discuss limitations, ethics and future work.
+
+% =====================================================================================
+\section{Related Work}\label{sec:related}
+
+\subsection{Insider-Threat Detection}
+Surveys characterize insider threats by intent, access and observable indicators, and catalogue detection approaches
+from rules to machine learning \cite{homoliak2019insight,yuan2021deep}. The CERT data sets, generated from a model of
+an organization with injected insider scenarios \cite{glasser2013bridging,lindauer2020cert}, are the de facto
+benchmark. Eldardiry \emph{et al.} fuse anomaly indicators across activity domains \cite{eldardiry2013multidomain};
+Rashid \emph{et al.} model user behavior with hidden Markov models \cite{rashid2016hmm}; Tuor \emph{et al.} apply deep
+and recurrent networks to streaming user activity without labels \cite{tuor2017deep}. Le \emph{et al.} show that the
+granularity of the analysis unit (user-day, user-week, session) strongly affects results \cite{le2020granularity} and
+that unsupervised ensembles improve robustness \cite{le2021ensemble}. Graph-based work builds heterogeneous graphs of
+users, hosts and events \cite{liu2019log2vec} or applies graph convolution to user relationships
+\cite{jiang2019gcn}; LAN learns adaptive user neighborhoods for activity-level detection on CERT r4.2 and r5.2 with a
+temporal split \cite{cai2024lan}. These studies evaluate detection only. The closest work to ours is the AIB-ITD
+framework of Alkharabsheh \emph{et al.} \cite{alkharabsheh2026aibitd}, which adds an automated response module that
+maps risk scores to multilevel privilege-containment actions. AI-ITDPS differs in three respects: its response layer is
+an implemented IAM service (sign-in, authorization and session revocation) exercised end to end with safeguards and
+an audit chain, its detectors are evaluated under time-ordered and user-disjoint protocols at fixed alert budgets, and
+we report where the detectors fail.
+
+\subsection{Unsupervised and Deep Anomaly Detection}
+Classical detectors include isolation-based methods \cite{liu2008isolation,liu2012isolation}, density-based local
+outlier factors \cite{breunig2000lof} and one-class support vector machines \cite{scholkopf2001ocsvm}; their relative
+performance is strongly data-dependent \cite{goldstein2016comparative}. Deep approaches learn reconstructions or
+representations of normal data \cite{pang2021deep,ruff2021unifying}. For sequences, LSTMs \cite{hochreiter1997lstm}
+underlie log-anomaly detectors such as DeepLog \cite{du2017deeplog} and encoder--decoder reconstruction models
+\cite{malhotra2016lstmencdec}.
+
+\subsection{Graph Anomaly Detection}
+Graph neural networks propagate information along relations \cite{kipf2017gcn}; GraphSAGE learns inductive
+neighborhood aggregators \cite{hamilton2017inductive}. Graph autoencoders reconstruct structure
+\cite{kipf2016vgae}, and reconstructing node attributes as well as structure identifies anomalous nodes in attributed
+networks \cite{ding2019dominant}. Surveys cover the area \cite{akoglu2015graph,ma2023graphad}. AI-ITDPS follows the
+attribute-and-structure reconstruction idea on a bipartite user--device graph.
+
+\subsection{Explainability and Evidence Retrieval}
+SHAP attributes model outputs to features using Shapley values \cite{lundberg2017shap}; LIME fits local surrogates
+\cite{ribeiro2016lime}. The need for rigorous evaluation of explanations is well documented
+\cite{doshivelez2017rigorous}. Retrieval-augmented generation grounds generated text in retrieved evidence
+\cite{lewis2020rag}, and graph-based variants organize the evidence as entities and relations \cite{edge2024graphrag}.
+AI-ITDPS retrieves graph and model evidence but composes the report with a fixed template rather than a language model.
+
+\subsection{Identity, Access Control and Risk-Based Authentication}
+Role-based access control assigns permissions through roles \cite{sandhu1996rbac}; attribute-based access control
+evaluates policies over subject, object and environment attributes \cite{hu2014abac}. Zero-trust architecture makes
+every access decision per request using all available signals, including risk \cite{rose2020zta}. Authentication
+guidance defines assurance levels and multi-factor authentication \cite{grassi2017sp80063b}; time-based one-time
+passwords are standardized in RFC~6238 \cite{rfc6238} and bearer tokens in RFC~7519 \cite{rfc7519}. Risk-based
+authentication scores sign-in context to decide on additional factors \cite{freeman2016rba} and is deployed by large
+online services \cite{wiefling2019rba}. These works take the risk signal as given; AI-ITDPS supplies it from insider-threat
+detectors and specifies how it changes access.
+
+\subsection{Tamper-Evident Logging}
+Forward-secure audit logs \cite{schneier1999secure} and authenticated data structures for tamper evidence
+\cite{crosby2009tamper} protect logs against undetected modification. AI-ITDPS uses a linear hash chain with a
+database-level append-only constraint, a simpler design suited to a single trusted log server.
+
+\subsection{Evaluation Practice}
+Precision--recall analysis is more informative than ROC analysis under heavy class imbalance
+\cite{davis2006prroc,saito2015pr}. Pitfalls specific to machine learning in security, such as temporal snooping,
+sampling bias and inappropriate baselines, are discussed by Sommer and Paxson \cite{sommer2010outside} and Arp
+\emph{et al.} \cite{arp2022dos}; our protocol is designed to avoid them.
+
+% =====================================================================================
+\section{Problem Formulation and Threat Model}\label{sec:problem}
+
+\subsection{Entities and Sessions}
+Let $\mathcal{U}$ be the set of users, $\mathcal{D}$ the set of devices (PCs), and $\mathcal{E}$ the stream of
+time-stamped events $e=(t,u,d,\kappa,\xi)$ with type $\kappa\in\{\textsc{logon},\textsc{logoff},\textsc{file},
+\textsc{connect},\textsc{disconnect},\textsc{email}\}$ and details $\xi$. A \emph{session} $s$ is a maximal interval on
+one $(u,d)$ pair that opens with a logon and closes at the next logoff, or at the next logon if no logoff occurs; every
+event of $u$ on $d$ inside the interval belongs to $s$. We write $\mathcal{S}$ for all sessions, $u(s)$ and $d(s)$
+for its user and device, and $t_0(s)$ for its start.
+
+\subsection{Detection Task}
+Each session has an unknown label $y_s\in\{0,1\}$ with $y_s=1$ if $s$ contains an event of an insider scenario. The
+detection layer must produce a score $R(s)\in[0,1]$ such that ranking sessions by $R$ places malicious sessions
+early. Because analysts can review only a limited number of alerts, we judge rankings at fixed budgets $k$ by
+Precision@$k$ and Recall@$k$ and summarize them by the area under the precision--recall curve (PR-AUC). Labels are used
+only for evaluation; all detectors are unsupervised.
+
+\subsection{Response Task}
+Let $\rho_u(t)\in[0,100]$ be the risk of user $u$ at time $t$. The IAM layer maps $\rho_u(t)$, the alert type and the
+request context to an access decision $\delta$. For sign-in, $\delta\in\{\textsc{allow},\textsc{step-up},
+\textsc{hold},\textsc{deny}\}$; for an authorization request $(u,a,r,c)$ on action $a$ and resource $r$ with context
+$c$, $\delta\in\{\textsc{allow},\textsc{deny},\textsc{step-up},\textsc{hold}\}$; for an alert, $\delta$ is a set of
+enforcement actions, each either executed or staged for approval. The response must be (i) proportional to risk,
+(ii) reversible, (iii) bounded so that a misfiring detector cannot lock out many users, and (iv) attributable through an
+audit record.
+
+\subsection{Threat Model}
+The adversary is an authenticated insider using valid credentials and authorized devices. Behaviors in scope are those
+of the CERT r4.2 scenarios: working after hours and copying data to removable media before leaving; searching for jobs
+and then exfiltrating data at a higher rate before resignation; and a disgruntled administrator who installs a
+keylogger, collects a supervisor's credentials and sends alarming e-mail from the supervisor's account
+\cite{lindauer2020cert}. In the IAM layer we additionally consider sign-ins from unexpected locations or devices and
+access outside a user's department. Out of scope are external attackers without credentials, collusion between
+insiders, poisoning of the detectors' training data, adversarial evasion of the detectors, and compromise of the IAM
+service itself. The IAM service and its database are trusted; the audit chain protects against later modification of
+records by an administrator who bypasses the database trigger.
+
+% =====================================================================================
+\section{Proposed System and Methodology}\label{sec:method}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/architecture.pdf}
+\caption{Architecture of AI-ITDPS. The detection layer scores sessions in batch; the IAM and response layer is an online
+service that converts alerts into user risk and uses it for sign-in, authorization and policy-driven enforcement. Every
+decision is written to the hash-chained audit log; enforcement acts on the system's own state (mock adapter).}
+\label{fig:arch}
+\end{figure*}
+
+Fig.~\ref{fig:arch} shows the architecture. The detection layer runs over prepared session data; the IAM layer runs as
+an online service (FastAPI, PostgreSQL, Redis) that receives alerts and answers sign-in and authorization requests.
+The demonstration deployment replays session scores produced by the original pipeline, whose detectors were fitted on
+all sessions and whose graph detector used one graph over the whole period; those scores leak future information and
+are not the ones evaluated in Section~\ref{sec:results}, which come from the leakage-aware re-implementation described
+below.
+
+\subsection{Data and Session Construction}\label{sec:method-data}
+We use CERT release r4.2 \cite{lindauer2020cert}, which covers 1,000 simulated employees over 17 months with logon,
+removable-device, file, e-mail, web, LDAP and psychometric data. The logon, device, file and e-mail sources are merged
+into one timeline; the 14.5\,GB web log is not used in the current pipeline, which means web-based scenario steps are
+invisible to all detectors (Section~\ref{sec:limitations}). Sessions are constructed per user and device as defined in
+Section~\ref{sec:problem}, giving 470,591 sessions. Events are attached to sessions by a backward as-of join on
+timestamp within the same user and device; an event after its session's last logoff belongs to no session. Working
+hours are 07:00--19:00 and weekends are Saturday and Sunday.
+
+\subsection{Session Features and Isolation Forest}
+For each session the pipeline computes event counts (total, logon, logoff, file, device connect, device disconnect,
+e-mail), the number of after-hours and weekend events, the session duration (last minus first event time), the number
+of distinct devices, and the user's five psychometric (OCEAN) scores, $p=16$ features in total. By construction every
+session contains exactly one logon and one device, so two features are constant; the psychometric features are
+constant per user. An Isolation Forest \cite{liu2008isolation} with 200 trees, automatic sub-sampling and contamination
+$\nu=0.02$ is fitted on unscaled features. With $h(x)$ the path length of $x$ and $c(n)$ the expected path length of an
+unsuccessful search in a binary search tree,
+\begin{equation}
+  s_{\mathrm{IF}}(x) = 2^{-\mathbb{E}[h(x)]/c(n)},\qquad
+  c(n) = 2H(n-1) - \tfrac{2(n-1)}{n},
+\end{equation}
+where $H$ is the harmonic number; the implementation uses $-\,$\texttt{score\_samples}, which is monotone in
+$s_{\mathrm{IF}}$. A session is flagged if its score exceeds the $(1-\nu)$ quantile of the training scores.
+
+\subsection{Sequence Autoencoders}
+Each session is represented by its first $T\le 50$ events. Step $t$ carries the event type $\kappa_t$ (six types) and
+four numeric inputs $z_t=(\mathrm{hour}/23,\ \mathrm{weekday}/6,\ \mathbb{1}_{\mathrm{after\,hours}},\
+\mathbb{1}_{\mathrm{weekend}})$.
+
+\emph{LSTM autoencoder.} The type is embedded in $\mathbb{R}^{16}$ and concatenated with $z_t$; an encoder LSTM
+\cite{hochreiter1997lstm} with 64 hidden units summarizes the sequence; a decoder LSTM of the same width, started from
+the encoder state and fed zero inputs, produces at each step event-type logits $\ell_t$ and a numeric reconstruction
+$\hat z_t$. The session score is the masked mean of the per-step losses,
+\begin{equation}
+  e_{\mathrm{L}}(s) = \frac{1}{T_s}\sum_{t=1}^{T_s}\Big[-\log \operatorname{softmax}(\ell_t)_{\kappa_t}
+  + \tfrac{1}{4}\lVert z_t-\hat z_t\rVert_2^2\Big],
+  \label{eq:lstm}
+\end{equation}
+which is also the training loss. Training uses Adam (learning rate $10^{-3}$, plateau-based decay), batch size 1,024
+and ten epochs, keeping the weights with the lowest validation loss; the flag threshold is the 95th percentile of the
+training errors.
+
+\emph{Convolutional autoencoder.} A one-dimensional convolutional encoder--decoder over the same inputs (kernel sizes 5
+and 3, channels up to 128, latent width 32) is trained with the same per-step loss on a 60,000-session sample for six
+epochs with AdamW and cosine learning-rate decay; it is scored like (\ref{eq:lstm}). The CNN is evaluated as an
+additional detector; it is not part of the deployed fusion.
+
+\subsection{User--Device Graph Autoencoder}
+For an observation window $W$ the graph $G_W=(V,E_W)$ is bipartite with $V=\mathcal{U}\cup\mathcal{D}$ (up to 1,000
+users and 1,003 PCs) and an undirected edge between $u$ and $d$ if $u$ has any event on $d$ in $W$ (24,271 pairs over
+the full period). Each
+node carries 14 attributes: event, session, e-mail, file and device counts, the number of distinct devices (users) or
+users (devices), after-hours and weekend ratios, and, for users, the psychometric scores; attributes of the other node
+type are zero, and all are min--max scaled. Two GraphSAGE layers with mean aggregation \cite{hamilton2017inductive},
+\begin{equation}
+  h_v^{(k)} = \sigma\!\left(W^{(k)}\big[h_v^{(k-1)} \,\Vert\, \tfrac{1}{|N(v)|}\textstyle\sum_{w\in N(v)} h_w^{(k-1)}\big]\right),
+\end{equation}
+map 14 attributes to a 32- and then a 16-dimensional embedding $z_v$. Following attribute-and-structure
+reconstruction \cite{kipf2016vgae,ding2019dominant}, the model is trained for 200 epochs (Adam, learning rate
+$5\cdot 10^{-3}$) on the sum of an edge-reconstruction loss with an inner-product decoder and negative sampling and a
+mean-squared attribute-reconstruction loss from a two-layer decoder $f$. A user's anomaly score is the attribute
+reconstruction error
+\begin{equation}
+  g(u) = \tfrac{1}{14}\lVert x_u - f(z_u)\rVert_2^2 ,
+\end{equation}
+and users above the 95th percentile of training-graph scores are flagged.
+
+\emph{Weekly snapshot graphs.} The original pipeline built a single graph over the whole 17 months. Scoring a session
+with such a graph uses events that happen after the session, which is not possible online and leaks future information
+into an evaluation. We therefore split time into weeks aligned to the train/test cutoff (a Monday) and build one graph
+$G_W$ per week. The autoencoder, with the architecture and loss above, is trained for 200 passes over the training
+weeks' graphs (one optimizer step per graph), with attributes min--max scaled using all training-week graphs. A user's
+score for week $W$ is $g_W(u)$ computed on $G_W$ alone. Every session of $u$ that starts in $W$ receives $g_W(u)$, and
+that score is available only at the end of $W$; detection delays in Section~\ref{sec:results} account for this. The
+score therefore still ranks a user-week rather than a single session; the consequences are analysed in
+Section~\ref{sec:results}.
+
+\subsection{Risk Fusion and Risk Bands}\label{sec:method-fusion}
+Each detector score is min--max normalized with the minimum and maximum of the \emph{training} scores and clipped to
+$[0,1]$, giving $\tilde s_{\mathrm{IF}},\tilde s_{\mathrm{L}},\tilde s_{\mathrm{G}}$. The deployed fusion is
+\begin{equation}
+  R(s) = 0.33\,\tilde s_{\mathrm{IF}}(s) + 0.33\,\tilde s_{\mathrm{L}}(s) + 0.34\,\tilde s_{\mathrm{G}}\big(u(s)\big),
+  \label{eq:fusion}
+\end{equation}
+and the band is Low for $R<0.25$, Medium for $0.25\le R<0.50$, High for $0.50\le R<0.75$ and Critical otherwise. The
+model-agreement count is $a(s)=f_{\mathrm{IF}}(s)+f_{\mathrm{L}}(s)+f_{\mathrm{G}}(u(s))\in\{0,\dots,3\}$ for the
+binary flags $f$. In the original pipeline the normalization used the global minimum and maximum over all sessions; the
+evaluation in Section~\ref{sec:setup} uses training statistics to avoid look-ahead. We compare (\ref{eq:fusion}) with
+mean-rank fusion, in which each score is replaced by its percentile in the training distribution, and with majority
+voting over the three flags.
+
+\subsection{Explanation and Evidence}
+SHAP values \cite{lundberg2017shap} are computed with a tree explainer for the Isolation Forest output on the 100
+highest-risk sessions and 1,900 randomly drawn sessions. Because the explained output decreases with anomaly, negative
+contributions push a session towards anomalous. The explanation therefore covers the session-level detector only and
+not the sequence or graph components of $R(s)$. For the highest-ranked sessions an evidence report combines the
+component scores, the three features with the largest absolute SHAP values, the user's number of distinct devices, the
+device's number of distinct users, and the event count into a fixed sentence template. The report retrieves graph
+evidence as in graph-based retrieval-augmented generation \cite{edge2024graphrag}, but it does not use a language model;
+we refer to it as an evidence report.
+
+\subsection{From Detection to Identity Risk}\label{sec:method-iam}
+\emph{Alert calibration.} A session whose fused score reaches the Medium band becomes an alert. Its score on a 0--100
+scale follows the fusion bands piecewise linearly, $[0,0.25)\mapsto[0,39]$, $[0.25,0.50)\mapsto[40,69]$ and
+$[0.50,0.70]\mapsto[70,100]$; its severity is the fusion band, raised to critical when all three detectors agree. A
+threat category (bulk download, upload to personal cloud, privilege escalation, after-hours database access, repeated
+failed access, disabled endpoint agent) is assigned by documented rules over the session's file, device, after-hours
+and device-count features. The category selects a response playbook; it does not change the score.
+
+\emph{Decaying user risk.} For an alert with score $\alpha$ at time $t$, the user's risk is updated from its decayed
+previous value,
+\begin{align}
+  \bar\rho &= \rho_u(t^-)\, 2^{-(t-t^-)/\tau}, \\
+  \rho_u(t) &= \min\!\big(100,\ \max(\bar\rho,\alpha) + \beta\,\min(\bar\rho,\alpha)\big),
+  \label{eq:risk}
+\end{align}
+with half-life $\tau=24$\,h and carry-over $\beta=0.25$, using event time so that replayed data decay consistently. A
+single low alert cannot lower a high risk, while repeated moderate alerts accumulate.
+
+\emph{Risk-adaptive sign-in.} A sign-in attempt from IP address $i$ on device $d$ at time $t$ is scored by
+\begin{equation}
+  L = 35\,\mathbb{1}_{\mathrm{new\,country}} + 60\,\mathbb{1}_{\mathrm{travel}} + 20\,\mathbb{1}_{\mathrm{new\,device}}
+  + 15\,\mathbb{1}_{\mathrm{off\,hours}} + 0.5\,\rho_u(t),
+\end{equation}
+where impossible travel means more than 150\,km from the previous sign-in at more than 900\,km/h (great-circle
+distance), a device is new if the user has fewer than three historical logons on it, and working hours are the user's
+5th--95th percentile of logon and logoff hours padded by one hour before and two after, learned from history with the
+insider windows excluded. The decision is \textsc{allow} for $L<30$, \textsc{step-up} (TOTP \cite{rfc6238}) for
+$30\le L<60$, \textsc{hold} for analyst approval for $60\le L<110$, and \textsc{deny} otherwise. Hard rules take
+precedence: suspended accounts and users with $\rho_u\ge 95$ are denied; logins from a device placed on hold are held;
+a login lock denies. Held sign-ins that no analyst resolves within ten minutes are denied. CERT contains no network
+data, so in experiments and demonstrations locations are simulated by assigning each department an office and IP range.
+
+\emph{Sessions.} Successful sign-ins receive a short-lived signed access token (15 minutes) and a rotating refresh
+token \cite{rfc7519}, both bound to a server-side session record in Redis. Every token use checks that record, so
+deleting it revokes access immediately, even for unexpired tokens.
+
+\emph{Authorization.} An application asks whether user $u$ may perform action $a$ on resource $r$ in context $c$. The
+decision procedure, in order, denies suspended accounts and blocked devices; requires a role granting $a$ (RBAC
+\cite{sandhu1996rbac}, including just-in-time roles with an expiry); applies restrictions placed by the response layer
+(blocked categories such as removable media or cloud upload, denied sensitive resource groups, time windows); for
+department-scoped actions outside the user's department returns \textsc{hold} when $\rho_u<40$ and \textsc{deny}
+otherwise; evaluates attribute conditions (ABAC \cite{hu2014abac}, e.g.\ payroll export requires the Finance department
+and $\rho_u<60$); and requires step-up for sensitive actions when the account is flagged and the session has not
+re-verified MFA. Every decision is stored with its reason and audited.
+
+\subsection{Response Policy, Safeguards and Enforcement}\label{sec:method-response}
+\emph{Policy.} A declarative policy maps risk to actions in tiers: below 40 log only; 40--69 require step-up on the next
+sensitive action; 70--84 deny sensitive resource groups, block removable media and cloud upload, and notify an analyst;
+85--94 terminate all sessions and require MFA re-verification; 95 and above, or critical severity, stage an account
+suspension. Tiers are cumulative. Category playbooks add actions; for example, an upload to a personal cloud blocks the
+upload category and terminates sessions, and a disabled endpoint agent blocks the device and holds all sign-ins from it.
+A repeated-failed-access playbook locks the account after three further alerts within two hours. The policy is a
+versioned YAML document that administrators can replace at run time; invalid documents are rejected and the active
+policy is kept.
+
+\emph{Safeguards.} (i) Account suspension is never automatic: it is staged with a 15-minute expiry and needs a SOC lead.
+(ii) Any blocking action against an executive or administrator account needs two distinct approvers. (iii) No analyst
+may act on, approve for, or undo an action concerning their own employee identity. (iv) At most ten automatic
+disruptive actions (session termination, suspension, lock, device block) execute per minute; beyond that they are
+staged for an analyst, which bounds the damage of a misfiring detector. (v) Every action stores the state it replaced,
+and undo restores it, including revoked sessions. Undo does not lower the user's rolling risk score, which only decays
+or is reduced when an analyst marks the alert as a false positive.
+
+\emph{Enforcement adapters.} Actions are executed through an adapter interface with \texttt{apply} and \texttt{revert}
+operations. The implemented mock adapter changes the system's own account, session, device and restriction state;
+adapters for Keycloak, Azure AD, endpoint detection and response, and web proxies are stubs that refuse to run until
+implemented, so that a misconfiguration cannot silently skip enforcement. All enforcement in this paper is therefore
+against the system's own simulated targets.
+
+\emph{Audit.} Each audit entry $e_i$ (time, actor, actor type, event type, subject, details, automatic flag, alert and
+rule) is linked by
+\begin{equation}
+  h_i = \mathrm{SHA\text{-}256}\big(h_{i-1} \,\Vert\, \mathrm{canon}(e_i)\big),\qquad h_0 = 0^{256},
+\end{equation}
+where $\mathrm{canon}$ is canonical JSON. Writers are serialized by a process lock and a database advisory lock so
+that the chain cannot fork; a PostgreSQL trigger rejects updates, deletions and truncation. Verification recomputes the
+chain and reports the first inconsistent entry, which detects edits, deletions, reordering and re-hashing of past
+entries \cite{schneier1999secure,crosby2009tamper}.
+
+\subsection{Analyst and Employee Interfaces}
+The SOC console shows alerts with their evidence, staged actions with countdowns and approval counts, the action log
+with undo, held sign-ins and actions with their reasons, and an identity view that joins each employee's account
+state, sessions, roles, permissions, restrictions, devices, shared-device colleagues, supervisor and full login history
+(854,859 logon and logoff events loaded from CERT). Events are pushed over a WebSocket. A separate employee workspace
+application authenticates through the IAM service, checks every sensitive action with it, reports data-loss patterns
+(repeated downloads, cloud uploads, disabling the endpoint agent) as alerts, and signs the user out within seconds when
+the SOC terminates the session.
+
+% =====================================================================================
+\section{Experimental Setup}\label{sec:setup}
+
+\subsection{Ground Truth}
+Session labels are derived from the r4.2 answer files: $y_s=1$ if session $s$ contains any event listed for an insider.
+The answers list 7,323 malicious events for 70 insiders; all 3,463 that are not web events appear in the timeline, and
+they fall into 621 sessions (0.132\%). These sessions belong to 72 accounts: the 70 insiders and two supervisors whose
+accounts scenario-3 insiders used. Per scenario there are 69, 500 and 52 malicious sessions. User labels mark the 70
+listed insiders.
+
+\subsection{Protocols}
+\emph{Time-ordered.} All models are trained on sessions that start before 1 November 2010 (299,548 sessions, 380
+malicious) and evaluated on later sessions (171,043 sessions, 241 malicious, from 29 insiders). The graph detector is
+trained on the weekly graphs of the training period and scores each test week on that week's graph, with
+training-graph scaling. Fusion min--max statistics and the percentiles used by rank fusion come from training scores only.
+\emph{Time-ordered and user-disjoint.} In addition, 30\% of users, stratified by insider scenario, are excluded from
+training and are the only users evaluated; the held-out set changes with the seed. The graph detector's test-week
+graphs still contain every user, since devices are shared, but only held-out users' sessions are scored. Each
+configuration is run with five seeds, which vary model initialization, sub-sampling and, in the second protocol, the
+held-out users.
+
+\subsection{Baselines, Fusion Variants and Ablations}
+Baselines use the same 16 session features: local outlier factor \cite{breunig2000lof} (20 neighbors, fitted on
+50,000 standardized training sessions), one-class SVM \cite{scholkopf2001ocsvm} (RBF kernel, $\nu=0.05$, fitted on
+10,000 sessions) and a dense autoencoder (16--12--6--12--16, 15 epochs); the CNN autoencoder is also reported. A
+seeded random ranking gives the chance level of every metric. Fusion variants: the deployed weighted fusion
+(\ref{eq:fusion}), mean-rank fusion and majority vote. Ablations: fusion without each detector; Isolation Forest, graph
+detector and fusion without psychometric attributes; all fusion weights on a 0.1 grid; and grouping of the top alerts
+by user and day.
+
+\subsection{Metrics}
+PR-AUC (average precision; primary), ROC-AUC, Precision@$k$ and Recall@$k$ for $k\in\{50,100,500,1000\}$;
+user-level PR-AUC and Precision@$k$ with the user's maximum session score; per-scenario recall at an alert budget of
+\Budget{} sessions; and detection delay, the days from an insider's first malicious event in the test period to the
+moment one of their sessions from that day on enters the budget, taking the session start as the alert time, or the
+end of the week for scores that use the weekly graph. Because insiders also have many benign sessions, the number of
+insiders ``detected'' this way is compared with the expected number under random rankings (200 draws). Confidence
+intervals are 95\% percentile intervals from user-level bootstrap resampling \cite{efron1993bootstrap} (200 resamples
+per seed, pooled over seeds). All runs used one laptop (\HwCPU, \HwRAM\,GB RAM, \HwGPU; Python \HwPython, PyTorch
+\HwTorch). The scripts in \texttt{eval/} produce every number, table and figure in this section; no result is typed by
+hand.
+
+\subsection{Response-Layer Experiments}
+\emph{End-to-end test.} A script (\texttt{eval/soc\_e2e.py}) runs against the containerized deployment (PostgreSQL 16,
+Redis 7, API). It signs a test employee in, checks access, ingests a high-risk alert and verifies the effects; it then
+stages and confirms a suspension, undoes all actions and verifies the audit chain.
+\emph{Latency.} A second script (\texttt{eval/soc\_latency.py}) repeats sign-in, authorization and alert ingestion for
+distinct employees with no prior alert, paced below the rate limit, and restores each employee afterwards.
+\emph{Policy replay.} To ask what the response layer would have done with the detectors' real output, we replay the
+time-ordered test period offline (\texttt{eval/policy\_replay.py}). Each test session whose calibrated fused score
+reaches 40 becomes an alert at the time its score exists; the deployed calibration, risk-decay and policy code is
+imported unchanged, and only the bookkeeping of the enforcement service is re-implemented (no repeated actions,
+two-person rule for privileged accounts, staged suspensions, rate limit of ten disruptive actions per minute of event
+time). No action is undone, so the replay is an upper bound on restrictions without analyst intervention.
+
+% =====================================================================================
+\section{Results}\label{sec:results}
+
+\subsection{Detection under the Time-Ordered Protocol}
+Table~\ref{tab:det-time} and Fig.~\ref{fig:pr} report session-level detection. The test set has \TTestSessions{}
+sessions of which \TTestMal{} are malicious, so random ranking yields a PR-AUC of about \TRandomPR{}. The Isolation
+Forest is the strongest detector, with PR-AUC \TIFPR{} (95\% CI \TIFCIlo--\TIFCIhi) and ROC-AUC \TIFROC{}, roughly five
+times the chance level. The CNN autoencoder (\TCNNPR), dense autoencoder (\TDAEPR) and LOF (\TLOFPR) follow; the
+graph autoencoder on weekly graphs (\TGNNPR) is weak, and the LSTM autoencoder (\TLSTMPR, ROC-AUC \TLSTMROC) is
+indistinguishable from random. The deployed weighted fusion reaches \TFusionPR{}, below the Isolation Forest alone;
+mean-rank fusion (\TRankFusionPR) and majority voting (\TVotePR) are lower still.
+
+All PR-AUC values are small in absolute terms, and the high ROC-AUC of the Isolation Forest does not translate into a
+useful top of the ranking: its Precision@1000 is \TIFPhk{}, below the prevalence, because the highest-scoring sessions
+belong to a few users with unusual but benign behavior. Only LOF places a noticeable share of malicious sessions in the
+first 1,000 (Precision@1000 \TLOFPhk, Recall@1000 \TLOFRhk), mostly from scenario~1 (Table~\ref{tab:user}); this
+advantage does not survive the user-disjoint protocol.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/pr_curves.pdf}
+\caption{Precision--recall curves (seed 0; PR-AUC in the legend). The dotted line is the prevalence. Precision is
+plotted on a logarithmic scale.}
+\label{fig:pr}
+\end{figure*}
+
+\input{generated/tab_detection_time.tex}
+
+\subsection{User-Disjoint Check}
+Under the time-ordered and user-disjoint protocol (Table~\ref{tab:det-user}) the evaluated users were never seen in
+training. Each held-out set contains \UTestSessions{} test sessions with \UTestMal{} malicious ones on average, so
+estimates are noisier and confidence intervals wider. The ordering is similar: the Isolation Forest is best
+(\UIFPR\,$\pm$\,\UIFPRsd), fusion without the graph detector is close (\UFusionNoGNNPR), the deployed fusion is lower
+(\UFusionPR), and the LSTM (\ULSTMPR) and graph (\UGNNPR) autoencoders are near the chance level (\URandomPR). LOF
+fails on unseen users (\ULOFPR, ROC-AUC \ULOFROC, below chance), so its time-ordered top-$k$ advantage does not
+generalize to users absent from training; one possible explanation is that its local density estimates are tied to the
+training users' sessions.
+
+\input{generated/tab_detection_time_user.tex}
+
+\subsection{User-Level Ranking, Scenarios and Detection Delay}
+Ranking users by their maximum session score is more informative than ranking sessions (Table~\ref{tab:user}). Against a
+chance level of \TRandomUserPR, the one-class SVM (\TOCSVMUserPR), Isolation Forest (\TIFUserPR) and dense
+autoencoder (\TDAEUserPR) reach user-level PR-AUCs six to eight times higher; the one-class SVM places half of its top
+ten users among the insiders. The deployed fusion reaches \TFusionUserPR.
+
+At a budget of \Budget{} sessions, session-level detection of individual insiders is not better than chance. Random
+rankings ``detect'' \RandDetMean{} of the 29 test-period insiders on average (95th percentile \RandDetPnf), counting any
+of their sessions; the Isolation Forest detects \TIFDet{}, the deployed fusion \TFusionDet, and the best methods (LOF
+\TLOFDet, one-class SVM \TOCSVMDet, LSTM \TLSTMDet) are within the random range. Median delays (Fig.~\ref{fig:delay})
+are therefore computed over a handful of insiders and should not be read as detection performance. Per-scenario recall
+is zero or near zero for every detector except LOF on scenario~1, whose after-hours removable-media sessions are
+distinctive in the session features. Scenario~2, which accounts for most malicious sessions, is largely carried by web
+events that the pipeline does not use (Section~\ref{sec:limitations}).
+
+\input{generated/tab_user.tex}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/delay.pdf}
+\caption{Share of test-period insiders with a session inside the top \Budget{} alerts, by days after their first
+malicious event (seed 0; detected/total in the legend). Random ranking is shown for reference.}
+\label{fig:delay}
+\end{figure}
+
+\subsection{Preliminary Diagnostic of the Stored Scores}
+Before the controlled evaluation we scored the stored outputs of the original pipeline, whose models had been trained
+on all sessions, against the labels (\texttt{reports/cert\_label\_evaluation.json}). This is transductive and serves
+only as a diagnostic. The 1,190 sessions in the fused High band contained no malicious session, the session-level
+ROC-AUC of the all-time graph score was below 0.5 (0.444), and the top of the fused ranking was occupied by two
+non-insiders who log on to unusually many PCs. The controlled evaluation confirms the pattern with causal weekly graphs:
+the graph score improves to ROC-AUC \TGNNROC{} but remains weak, and the top \GroupSess{} fused alerts fall on only
+\GroupUsers{} users (\GroupUserDays{} user-days) and contain \GroupMal{} malicious sessions; the top \GroupSess{}
+Isolation Forest alerts fall on \GroupIFUsers{} users and contain \GroupIFMal{}. In the time-ordered test set the High
+and Critical bands together contain \HighFlagged{} sessions per seed on average, none malicious (Table~\ref{tab:flags}).
+
+\input{generated/tab_flags.tex}
+
+\subsection{Ablations}
+Table~\ref{tab:ablation} and Fig.~\ref{fig:grid} show that the fusion is limited by its weakest inputs. Removing the
+graph detector raises the fused PR-AUC from \TFusionPR{} to \TFusionNoGNNPR, and removing the LSTM to
+\TFusionNoLSTMPR; removing the Isolation Forest lowers it to \TFusionNoIFPR. Over all weight combinations on a 0.1 grid,
+the best is $(w_{\mathrm{IF}},w_{\mathrm{LSTM}},w_{\mathrm{GNN}})=(\GridBestIF,\GridBestLSTM,\GridBestGNN)$, i.e., the
+Isolation Forest alone (\GridBestPR). Removing the psychometric attributes does not hurt: the Isolation Forest reaches
+\TIFNoPsychPR{} without them (\TIFPR{} with), the graph detector \TGNNNoPsychPR{} (\TGNNPR), and the fusion
+\TFusionNoPsychPR{} (\TFusionPR).
+
+\input{generated/tab_ablation.tex}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/weight_grid.pdf}
+\caption{PR-AUC of the weighted fusion over all weights on a 0.1 grid (time-ordered, mean of five seeds). The circle
+marks $(0.3,0.3,0.4)$, the grid point nearest the deployed weights.}
+\label{fig:grid}
+\end{figure}
+
+\subsection{Runtime}
+Table~\ref{tab:runtime} lists training and scoring times. Training the LSTM autoencoder dominates (about 12 minutes
+per seed on the laptop GPU); the weekly graph autoencoder trains in about two minutes, and the Isolation Forest in
+seconds. Scoring the 171,043 test sessions takes at most about half a minute for any detector.
+
+\input{generated/tab_runtime.tex}
+
+\subsection{End-to-End Response and Latency}
+All \EtoEPassed{} of \EtoETotal{} checks of the end-to-end test pass (\texttt{results/soc\_e2e.json}). After a
+high-risk alert the employee's existing session was revoked, cloud upload and removable-media writes were denied, the
+account required step-up and the next sign-in demanded MFA. A critical alert staged a suspension that an analyst could
+not confirm and a lead could; the suspended employee could not sign in. Undoing the actions restored the account and
+access, and the audit chain verified. Over \LatRuns{} repeated runs with distinct employees (Table~\ref{tab:latency}),
+alert ingestion, including risk update, policy evaluation, enforcement and audit, took a median of \LatIngestMed\,ms
+(95th percentile \LatIngestPnf\,ms); the employee's token was rejected at the first check after the alert in
+\LatRevoked{} of \LatRuns{} runs, and cloud upload was denied afterwards in \LatDenied. Sign-in and authorization
+decisions took a median of \LatLoginMed{} and \LatAuthzMed\,ms; one sign-in took \LatLoginMax\,ms against a 95th
+percentile of \LatLoginPnf\,ms, an outlier we did not investigate further. These are round trips on one laptop with
+the mock adapter; a real identity provider or endpoint tool would add its own latency.
+
+\input{generated/tab_latency.tex}
+
+\subsection{Replaying the Response Policy on Detector Output}
+Table~\ref{tab:replay} shows what the deployed policy would have done with the fused scores of the test period. Of
+\RpTestUsers{} active accounts, \RpUsers{} received at least one of \RpAlerts{} alerts, and \RpBlocked{} had a blocking
+action executed (resource or category restriction, session termination or time-based denial). These include \RpBlockedIns{}
+of the \RpInsAccounts{} accounts with malicious test-period sessions (\RpInsRate\%) against \RpOthRate\% of the other
+accounts: the risk carries some signal, but \RpBlockedInnocent{} accounts without malicious activity would have been
+restricted without analyst review. The safeguards engaged: \RpTwoPerson{} actions on privileged accounts were staged for
+two approvers and \RpRateStaged{} disruptive actions were staged by the rate limit. The replay also exposed a policy
+design flaw: \RpPlaybookOnly{} of the \RpBlocked{} accounts were blocked only by threat playbooks, which in the deployed
+policy add their actions to every alert regardless of the user's risk, so medium-severity alerts caused most
+restrictions. We therefore added a policy parameter, \texttt{playbook\_min\_risk}, that applies playbooks only above a
+given user risk (default 0, the previous behavior; covered by unit tests). With playbooks gated at 70, blocked accounts
+fall to \RpGBlocked{} (\RpGBlockedInnocent{} without malicious activity), but only \RpGBlockedIns{} accounts with
+malicious sessions remain blocked (\RpGInsRate\% vs.\ \RpGOthRate\%): with detectors of this quality, no threshold both
+restricts insiders and spares other users. Accounts that were blocked were typically blocked before their first
+malicious event (median \RpDelay{} days), i.e., for unrelated anomalous behavior rather than for the attack itself.
+
+\input{generated/tab_replay.tex}
+
+% =====================================================================================
+\section{Discussion}\label{sec:discussion}
+\emph{Which views carry signal.} On CERT r4.2 without web data, the simplest session-feature detectors carry most of the
+signal: the Isolation Forest is the best session ranker under both protocols, and the one-class SVM, Isolation Forest
+and dense autoencoder rank users several times better than chance. The sequence view adds little: the LSTM
+autoencoder's reconstruction error does not separate malicious from benign sessions (ROC-AUC \TLSTMROC), and the CNN
+autoencoder, which uses the same inputs, does better but not better than the Isolation Forest. We have not established
+why the two sequence models differ; their losses, training-set sizes and epochs differ. The graph view, scored per user
+and week, can at best rank user-weeks, and in the all-time diagnostic it promoted benign users who log on to many PCs.
+
+\emph{Fusion.} Equal-weight fusion of a good detector with two weak ones is worse than the good detector alone, and
+rank-based and voting alternatives do not repair this. Fusion weights should be set on validation data with labels,
+or detectors should be admitted to the fusion only after they beat a random ranking on such data. Without labels, the
+safest choice in our data would have been the Isolation Forest alone.
+
+\emph{Granularity.} Session-level ranking is close to chance at realistic budgets, whereas user-level ranking is
+clearly better, in line with Le \emph{et al.}'s observation that results depend strongly on granularity
+\cite{le2020granularity}. This favors user-level risk, which is what the IAM layer consumes, over session-level alerts.
+
+\emph{Implications for automated response.} The replay quantifies the risk of coupling weak detectors to enforcement:
+most blocked accounts belonged to users without malicious activity, and the fraction of insiders blocked fell together
+with the false blocks when the policy was made stricter. The safeguards (staging, two-person approval, the rate limit,
+undo and the audit chain) are therefore not optional features but preconditions, and with the present detectors the
+response layer should run in a recommend-only mode in which blocking actions are staged for analysts. The integration
+itself works: alerts change sign-in, authorization and session state within tens of milliseconds, are reversible and
+are audited. The bottleneck is detection quality, and the evaluation and replay tools in this paper make it possible to
+measure a better detector's effect on access decisions before enabling automatic enforcement.
+
+\subsection{Ethics, Privacy and Fairness}
+The detectors originally used psychometric attributes. Personality scores may penalize traits rather than conduct, can
+be restricted by law in some jurisdictions and may introduce bias \cite{mehrabi2021bias}. In our ablation, removing
+them did not lower the session-level PR-AUC of any detector or of the fusion (Table~\ref{tab:ablation}), and user-level
+PR-AUC changed by less than 0.002 in either direction; we therefore recommend omitting them.
+Risk scores should prompt human review: the system never suspends an account automatically, holds rather than denies
+ambiguous sign-ins, and makes every action reversible and audited. Given the replay results, blocking actions should be
+staged for analyst approval until a detector demonstrably exceeds the chance level at the operating budget. The
+employee workspace informs users that their activity is monitored.
+
+\subsection{Limitations}\label{sec:limitations}
+(i) CERT is synthetic and contains 70 insiders; the test period contains 29 and each user-disjoint test set about 9,
+so per-scenario and per-insider results rest on few people and have wide confidence intervals. (ii) Web activity, which
+accounts for 3,860 of the 7,323 malicious events and most of scenario~2, is not used. (iii) Hyperparameters were taken
+from the original pipeline and not tuned; tuning on labelled validation data might change the ranking of detectors.
+(iv) The graph detector scores user-weeks and its scores are available only at the end of a week. (v) Sign-in locations
+are simulated. (vi) Enforcement acts on the system's own state; integrations with identity providers and endpoint tools
+are stubs, and latency is measured on one laptop. (vii) The threat category of an alert is assigned by rules, not
+learned. (viii) The evidence report is template-based and SHAP explains only the session-level detector. (ix) The
+policy replay re-implements the enforcement bookkeeping offline and assumes no analyst intervention. (x) Security
+hardening beyond the controls described here is out of scope: demonstration shortcuts (password-less SOC sign-in and a
+TOTP helper for scripted replays) exist behind configuration flags that must be off outside a test deployment, the
+authorization service trusts the calling application for device and session attributes, and the employee workspace
+takes the device identifier from the sign-in form.
+
+% =====================================================================================
+\section{Conclusion and Future Work}\label{sec:conclusion}
+AI-ITDPS couples unsupervised insider-threat detectors to an IAM control plane that uses behavioral risk for sign-in,
+authorization and policy-driven, safeguarded and audited enforcement. The integration works end to end: all
+\EtoEPassed{} end-to-end checks pass and alerts change access in a median of \LatIngestMed\,ms. A leakage-aware
+evaluation on CERT r4.2, however, shows that the detectors are the weak link. The Isolation Forest is the best session
+ranker (PR-AUC \TIFPR, about five times chance), the deployed fusion is worse than the Isolation Forest alone, the LSTM
+autoencoder is at chance, and session-level detection of individual insiders within a 1,000-alert budget does not
+exceed random ranking, while user-level ranking is several times better than chance. Replaying the deployed policy on
+the detectors' output would have restricted \RpBlocked{} accounts, \RpBlockedInnocent{} of them without malicious
+activity, and showed that threat playbooks fired at any risk; we added a gating parameter and recommend
+recommend-only operation until detectors improve. Future work: use the web log; set fusion weights and admission on
+labelled validation data; tune and calibrate detectors at the user level; learn the alert category; implement real
+enforcement adapters; and evaluate analyst workload with the SOC console.
+
+\section*{Data and Code Availability}
+The CERT Insider Threat Test Dataset r4.2 is available from Carnegie Mellon University \cite{lindauer2020cert}. The
+scripts in \texttt{eval/} reproduce every reported number, table and figure from the processed CERT data
+(\texttt{run\_experiments.py}, \texttt{analyze.py}, \texttt{policy\_replay.py}, \texttt{soc\_e2e.py},
+\texttt{soc\_latency.py}, \texttt{make\_paper\_assets.py}). \todo{Repository URL, commit hash and licence, or a
+statement that code is available on request.}
+
+\section*{Acknowledgment}
+The authors thank the Department of Computer Science and Engineering (IoT \& Cybersecurity including Blockchain),
+B.M.S. College of Engineering, Bengaluru, for its guidance and infrastructure.
+
+\section*{Use of AI-Assisted Tools}
+\todo{Disclosure according to the IEEE Access policy at submission time.}
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+% IEEE Access requires a biography for every author; photographs (1 x 1.25 in) are optional at review.
+% With a photo: \begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{photo.png}}]{Name}
+\begin{IEEEbiographynophoto}{Medha Gourayya}
+\todo{Biography: degrees, current position, research interests.}
+\end{IEEEbiographynophoto}
+
+\begin{IEEEbiographynophoto}{Ethadi Sushma}
+\todo{Biography.}
+\end{IEEEbiographynophoto}
+
+\begin{IEEEbiographynophoto}{Chetan M}
+\todo{Biography.}
+\end{IEEEbiographynophoto}
+
+\begin{IEEEbiographynophoto}{Vedanth J}
+\todo{Biography.}
+\end{IEEEbiographynophoto}
+
+\begin{IEEEbiographynophoto}{Rachana J}
+\todo{Biography.}
+\end{IEEEbiographynophoto}
+
+\begin{IEEEbiographynophoto}{Nandan Gowda T M}
+\todo{Biography.}
+\end{IEEEbiographynophoto}
+
+\EOD
+
+\end{document}

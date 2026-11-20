@@ -31,20 +31,63 @@ def setup_dependency_overrides(mock_repo):
     app.dependency_overrides.clear()
 
 
+@pytest.fixture
+def self_registration(monkeypatch):
+    from backend.app.config import settings
+    monkeypatch.setattr(settings, "ALLOW_SELF_REGISTRATION", True)
+
+
 @pytest.mark.asyncio
-async def test_api_register_user_success(client: AsyncClient):
+async def test_api_register_user_success(client: AsyncClient, self_registration):
     payload = {
         "email": "api_test@example.com",
         "password": "api_password",
         "role": RoleName.USER.value
     }
-    
+
     response = await client.post("/api/v1/auth/register", json=payload)
     assert response.status_code == status.HTTP_201_CREATED
-    
+
     data = response.json()
     assert data["email"] == payload["email"]
     assert "hashed_password" not in data  # Ensure sensitive data is not returned
+
+
+@pytest.mark.asyncio
+async def test_api_register_is_disabled_by_default(client: AsyncClient):
+    response = await client.post("/api/v1/auth/register",
+                                 json={"email": "nobody@example.com", "password": "x" * 12})
+    assert response.status_code == status.HTTP_403_FORBIDDEN
+    assert (await client.get("/api/v1/auth/config")).json() == {"self_registration": False}
+
+
+@pytest.mark.asyncio
+async def test_api_register_ignores_requested_admin_role(client: AsyncClient, self_registration):
+    response = await client.post("/api/v1/auth/register",
+                                 json={"email": "climber@example.com", "password": "x" * 12, "role": "admin"})
+    assert response.status_code == status.HTTP_201_CREATED
+    assert response.json()["role"]["name"] == RoleName.USER.value
+
+
+@pytest.mark.asyncio
+async def test_api_login_is_throttled_after_repeated_failures(client: AsyncClient):
+    from backend.app.config import settings
+    payload = {"email": "throttle-target@example.com", "password": "wrong"}
+    codes = [(await client.post("/api/v1/auth/login", json=payload)).status_code
+             for _ in range(settings.AUTH_MAX_FAILURES + 1)]
+    assert codes[:-1] == [status.HTTP_401_UNAUTHORIZED] * settings.AUTH_MAX_FAILURES
+    assert codes[-1] == status.HTTP_429_TOO_MANY_REQUESTS
+
+
+@pytest.mark.asyncio
+async def test_plain_user_cannot_read_threat_data(client: AsyncClient):
+    from backend.app.domain.models.user import Role, User
+    from backend.app.presentation.api.dependencies import get_current_active_user
+    app.dependency_overrides[get_current_active_user] = lambda: User(
+        id="u1", email="plain@example.com", hashed_password="h", is_active=True, role_id="r",
+        role=Role(id="r", name=RoleName.USER))
+    for path in ("/api/v1/threats", "/api/v1/alerts", "/api/v1/analytics/models"):
+        assert (await client.get(path)).status_code == status.HTTP_403_FORBIDDEN, path
 
 
 @pytest.mark.asyncio

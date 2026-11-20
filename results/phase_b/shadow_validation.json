@@ -1,0 +1,169 @@
+{
+  "model_version": "if_nopsych-v1",
+  "validation_sources": [
+    "cert_replay"
+  ],
+  "rows_by_source": {
+    "cert_replay": 171043
+  },
+  "completeness": {
+    "test_period_sessions": 171043,
+    "shadow_rows": 171043,
+    "missing": 0,
+    "duplicate_sessions": 0,
+    "user_mismatch": 0
+  },
+  "parity_live_vs_offline": {
+    "sessions": 171043,
+    "max_abs_diff": 1.1102230246251565e-16
+  },
+  "label_metrics_from_live_scores": {
+    "session": {
+      "pr_auc": 0.007651056428853328,
+      "roc_auc": 0.8738108394758222,
+      "malicious": 241,
+      "prevalence": 0.0014090024145974988,
+      "p@100": 0.0,
+      "r@100": 0.0,
+      "p@1000": 0.0,
+      "r@1000": 0.0
+    },
+    "user_level_max_score": {
+      "pr_auc": 0.20936734638820265,
+      "roc_auc": 0.8836964032439902,
+      "users": 918,
+      "insider_accounts": 31
+    }
+  },
+  "would_have_done": {
+    "would_alert_sessions": 3605,
+    "would_alert_rate": 0.02107657138848126,
+    "malicious_among_would_alerts": 12,
+    "precision": 0.00332871012482663,
+    "random_expected_malicious_at_same_volume": 5.079453704623983,
+    "high_tier_sessions": 346,
+    "malicious_among_high": 0,
+    "users_with_a_would_alert": 98,
+    "insider_accounts_with_a_would_alert": 16,
+    "insider_accounts_in_test_period": 31,
+    "sessions_with_disruptive_plan": 3604,
+    "users_who_would_be_restricted": 98,
+    "innocent_users_who_would_be_restricted": 82,
+    "by_tier": {
+      "monitor": 3259,
+      "restrict": 288,
+      "terminate": 49,
+      "suspend": 9
+    },
+    "by_threat_type": {
+      "Bulk file download before resignation": 2741,
+      "Unusual data upload to personal cloud": 476,
+      "After-hours database access": 387,
+      "Repeated failed access to restricted share": 1
+    }
+  },
+  "existing_soc_alerts": {
+    "total": 86,
+    "test_generated_excluded": 56,
+    "test_generated_by_model": {
+      "soc_latency": 52,
+      "soc_e2e": 2,
+      "audit_probe": 1,
+      "Employee workspace DLP rules": 1
+    },
+    "test_generated_matching_a_shadow_session": 0,
+    "genuine": 30,
+    "genuine_with_session_in_test_period": 5,
+    "genuine_in_test_period_shadow_would_alert": 0,
+    "genuine_in_test_period_malicious": 3,
+    "genuine_matches": [
+      {
+        "id": 103,
+        "user_id": "ABC0174",
+        "model": "IF+LSTM+GNN+CNN fusion (0/3 base models agree)",
+        "fusion_alert_risk": 40.4,
+        "shadow_risk": 23.1,
+        "would_alert": false,
+        "malicious": 0.0
+      },
+      {
+        "id": 108,
+        "user_id": "ABC0174",
+        "model": "IF+LSTM+GNN+CNN fusion (0/3 base models agree)",
+        "fusion_alert_risk": 43.1,
+        "shadow_risk": 25.7,
+        "would_alert": false,
+        "malicious": 0.0
+      },
+      {
+        "id": 96,
+        "user_id": "ABC0174",
+        "model": "IF+LSTM+GNN+CNN fusion (0/3 base models agree)",
+        "fusion_alert_risk": 45.6,
+        "shadow_risk": 30.4,
+        "would_alert": false,
+        "malicious": 1.0
+      },
+      {
+        "id": 97,
+        "user_id": "ABC0174",
+        "model": "IF+LSTM+GNN+CNN fusion (0/3 base models agree)",
+        "fusion_alert_risk": 49.8,
+        "shadow_risk": 32.3,
+        "would_alert": false,
+        "malicious": 1.0
+      },
+      {
+        "id": 113,
+        "user_id": "ABC0174",
+        "model": "IF+LSTM+GNN+CNN fusion (0/3 base models agree)",
+        "fusion_alert_risk": 47.5,
+        "shadow_risk": 32.3,
+        "would_alert": false,
+        "malicious": 1.0
+      }
+    ]
+  },
+  "isolation": {
+    "before": {
+      "soc_alerts": "86",
+      "enforcement_actions": "400",
+      "user_restrictions": "226",
+      "audit_log": "1447",
+      "access_events": "228",
+      "authz_decisions": "319",
+      "users": "4",
+      "org_users_risk_sum": "5155.13",
+      "audit_md5": "488c46c7b9a7c7c095f6a590363c9cd3",
+      "risk_keys": "59",
+      "risk_fingerprint": "212f4810cdbe8392"
+    },
+    "after": {
+      "soc_alerts": "86",
+      "enforcement_actions": "400",
+      "user_restrictions": "226",
+      "audit_log": "1447",
+      "access_events": "228",
+      "authz_decisions": "319",
+      "users": "4",
+      "org_users_risk_sum": "5155.13",
+      "audit_md5": "488c46c7b9a7c7c095f6a590363c9cd3",
+      "risk_keys": "59",
+      "risk_fingerprint": "212f4810cdbe8392"
+    },
+    "unchanged": {
+      "soc_alerts": true,
+      "enforcement_actions": true,
+      "user_restrictions": true,
+      "audit_log": true,
+      "access_events": true,
+      "authz_decisions": true,
+      "users": true,
+      "org_users_risk_sum": true,
+      "audit_md5": true,
+      "risk_keys": true,
+      "risk_fingerprint": true
+    },
+    "all_unchanged": true
+  }
+}

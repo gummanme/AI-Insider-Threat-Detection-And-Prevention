@@ -1,0 +1,318 @@
+{
+  "seed": 0,
+  "test_sessions": 171043,
+  "accounts_with_malicious_test_sessions": 31,
+  "test_users": 918,
+  "privileged_accounts": 66,
+  "sources": {
+    "weighted_fusion": {
+      "alerts": 5038,
+      "alerted_users": 210,
+      "alerted_insiders": 17,
+      "alerts_by_severity": {
+        "medium": 5033,
+        "high": 4,
+        "critical": 1
+      },
+      "alerts_by_threat": {
+        "After-hours database access": 665,
+        "Unusual data upload to personal cloud": 1019,
+        "Bulk file download before resignation": 3307,
+        "Privilege escalation attempt": 45,
+        "Repeated failed access to restricted share": 2
+      },
+      "executed_actions": {
+        "monitor": 210,
+        "time_deny": 101,
+        "block_category": 324,
+        "terminate_sessions": 114,
+        "restrict_resources": 42,
+        "notify_analyst": 52,
+        "force_mfa": 33,
+        "revoke_elevated": 23
+      },
+      "staged_actions": {
+        "block_category": 33,
+        "time_deny": 18,
+        "restrict_resources": 10,
+        "terminate_sessions": 41,
+        "force_mfa": 10,
+        "suspend_account": 37,
+        "revoke_elevated": 4
+      },
+      "staged_reason": {
+        "two-person (privileged)": 98,
+        "needs confirmation": 29,
+        "rate limit": 26
+      },
+      "users_with_blocking_action": 189,
+      "insiders_with_blocking_action": 16,
+      "non_insiders_with_blocking_action": 173,
+      "by_action_group": {
+        "restricted (resources/categories)": {
+          "users": 136,
+          "insiders": 15
+        },
+        "sessions terminated": {
+          "users": 101,
+          "insiders": 7
+        },
+        "MFA forced": {
+          "users": 33,
+          "insiders": 1
+        },
+        "suspension staged": {
+          "users": 29,
+          "insiders": 1
+        }
+      },
+      "blocking_actions_by_rule_source": {
+        "playbook": 514,
+        "tier": 123
+      },
+      "users_blocked_by_rule_source": {
+        "playbook": {
+          "users": 189,
+          "insiders": 16
+        },
+        "tier": {
+          "users": 42,
+          "insiders": 2
+        }
+      },
+      "users_blocked_only_by_playbook": 147,
+      "insider_block_delay_days": {
+        "n": 16,
+        "median": -2.0910243055555555,
+        "values": [
+          -93.59,
+          -66.43,
+          -44.34,
+          -9.13,
+          -5.3,
+          -4.3,
+          -3.69,
+          -2.91,
+          -1.27,
+          -1.25,
+          -0.85,
+          -0.38,
+          3.73,
+          4.15,
+          12.41,
+          47.67
+        ]
+      },
+      "blocking_actions_per_day": {
+        "days_with_any": 28,
+        "max": 184,
+        "median_on_active_days": 12.0
+      },
+      "playbook_min_risk": 0.0,
+      "malicious_sessions_alerted": 19
+    },
+    "weighted_fusion_playbooks_gated_70": {
+      "alerts": 5038,
+      "alerted_users": 210,
+      "alerted_insiders": 17,
+      "alerts_by_severity": {
+        "medium": 5033,
+        "high": 4,
+        "critical": 1
+      },
+      "alerts_by_threat": {
+        "After-hours database access": 665,
+        "Unusual data upload to personal cloud": 1019,
+        "Bulk file download before resignation": 3307,
+        "Privilege escalation attempt": 45,
+        "Repeated failed access to restricted share": 2
+      },
+      "executed_actions": {
+        "monitor": 210,
+        "restrict_resources": 42,
+        "block_category": 144,
+        "notify_analyst": 52,
+        "terminate_sessions": 32,
+        "force_mfa": 33,
+        "time_deny": 15,
+        "revoke_elevated": 6
+      },
+      "staged_actions": {
+        "restrict_resources": 10,
+        "block_category": 32,
+        "time_deny": 9,
+        "terminate_sessions": 21,
+        "force_mfa": 10,
+        "suspend_account": 37,
+        "revoke_elevated": 2
+      },
+      "staged_reason": {
+        "two-person (privileged)": 83,
+        "needs confirmation": 29,
+        "rate limit": 9
+      },
+      "users_with_blocking_action": 42,
+      "insiders_with_blocking_action": 2,
+      "non_insiders_with_blocking_action": 40,
+      "by_action_group": {
+        "restricted (resources/categories)": {
+          "users": 42,
+          "insiders": 2
+        },
+        "sessions terminated": {
+          "users": 28,
+          "insiders": 1
+        },
+        "MFA forced": {
+          "users": 33,
+          "insiders": 1
+        },
+        "suspension staged": {
+          "users": 29,
+          "insiders": 1
+        }
+      },
+      "blocking_actions_by_rule_source": {
+        "tier": 179,
+        "playbook": 93
+      },
+      "users_blocked_by_rule_source": {
+        "tier": {
+          "users": 42,
+          "insiders": 2
+        },
+        "playbook": {
+          "users": 42,
+          "insiders": 2
+        }
+      },
+      "users_blocked_only_by_playbook": 0,
+      "insider_block_delay_days": {
+        "n": 2,
+        "median": -2.772181712962963,
+        "values": [
+          -4.3,
+          -1.25
+        ]
+      },
+      "blocking_actions_per_day": {
+        "days_with_any": 19,
+        "max": 140,
+        "median_on_active_days": 8.0
+      },
+      "playbook_min_risk": 70.0,
+      "malicious_sessions_alerted": 19
+    },
+    "isolation_forest": {
+      "alerts": 47346,
+      "alerted_users": 461,
+      "alerted_insiders": 29,
+      "alerts_by_severity": {
+        "medium": 38245,
+        "high": 6708,
+        "critical": 2393
+      },
+      "alerts_by_threat": {
+        "After-hours database access": 7162,
+        "Repeated failed access to restricted share": 19332,
+        "Bulk file download before resignation": 5114,
+        "Unusual data upload to personal cloud": 15738
+      },
+      "executed_actions": {
+        "monitor": 461,
+        "notify_analyst": 225,
+        "time_deny": 225,
+        "restrict_resources": 204,
+        "block_category": 711,
+        "terminate_sessions": 206,
+        "force_mfa": 144
+      },
+      "staged_actions": {
+        "time_deny": 20,
+        "restrict_resources": 21,
+        "block_category": 62,
+        "terminate_sessions": 19,
+        "force_mfa": 17,
+        "suspend_account": 124
+      },
+      "staged_reason": {
+        "two-person (privileged)": 153,
+        "needs confirmation": 110
+      },
+      "users_with_blocking_action": 330,
+      "insiders_with_blocking_action": 25,
+      "non_insiders_with_blocking_action": 305,
+      "by_action_group": {
+        "restricted (resources/categories)": {
+          "users": 221,
+          "insiders": 25
+        },
+        "sessions terminated": {
+          "users": 206,
+          "insiders": 24
+        },
+        "MFA forced": {
+          "users": 144,
+          "insiders": 22
+        },
+        "suspension staged": {
+          "users": 110,
+          "insiders": 19
+        }
+      },
+      "blocking_actions_by_rule_source": {
+        "playbook": 817,
+        "tier": 673
+      },
+      "users_blocked_by_rule_source": {
+        "playbook": {
+          "users": 328,
+          "insiders": 25
+        },
+        "tier": {
+          "users": 204,
+          "insiders": 25
+        }
+      },
+      "users_blocked_only_by_playbook": 126,
+      "insider_block_delay_days": {
+        "n": 25,
+        "median": -10.414189814814815,
+        "values": [
+          -114.2,
+          -108.09,
+          -101.28,
+          -94.13,
+          -88.35,
+          -71.06,
+          -59.35,
+          -57.02,
+          -35.94,
+          -26.03,
+          -15.03,
+          -12.3,
+          -10.41,
+          -8.26,
+          -6.17,
+          -6.03,
+          -5.85,
+          -3.09,
+          -2.41,
+          -2.28,
+          -1.63,
+          -0.25,
+          -0.04,
+          1.03,
+          10.97
+        ]
+      },
+      "blocking_actions_per_day": {
+        "days_with_any": 129,
+        "max": 455,
+        "median_on_active_days": 3.0
+      },
+      "playbook_min_risk": 0.0,
+      "malicious_sessions_alerted": 199
+    }
+  }
+}

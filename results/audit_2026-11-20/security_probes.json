@@ -1,0 +1,67 @@
+{
+  "V1 open self-registration grants caller-chosen admin role and data access": {
+    "confirmed": false,
+    "register_http": 422,
+    "role": null,
+    "login_http": 422,
+    "data_http": {},
+    "account": "audit-probe-1795172495@example.test"
+  },
+  "V2 no throttling or lockout after repeated failed employee logins": {
+    "confirmed": true,
+    "failed_codes": [
+      401,
+      401,
+      401,
+      401,
+      401,
+      401,
+      401,
+      401
+    ],
+    "status_after": "authenticated"
+  },
+  "V3 SOC login returns 401 on every attempt with no 429 or lock response": {
+    "confirmed": true,
+    "codes": [
+      401,
+      401,
+      401,
+      401,
+      401,
+      401,
+      401,
+      401
+    ],
+    "note": "lockout of the real password not tested (would need the real password); code has no counter"
+  },
+  "V4 login status readable without authentication": {
+    "confirmed": false,
+    "http": [
+      404,
+      404,
+      404
+    ]
+  },
+  "V5 default service key allows password-less login": {
+    "confirmed": true,
+    "status": "authenticated"
+  },
+  "V6 dev endpoint returns any user's current TOTP code": {
+    "confirmed": true
+  },
+  "V7 passwordless SOC admin token": {
+    "confirmed": true
+  },
+  "V8 unregistered device ID gives a session (new-device weight below step-up threshold)": {
+    "confirmed": true,
+    "status": "authenticated",
+    "reasons": [
+      "new_device"
+    ]
+  },
+  "V9 CORS allows an arbitrary origin": {
+    "confirmed": false,
+    "allow_origin": null
+  }
+}

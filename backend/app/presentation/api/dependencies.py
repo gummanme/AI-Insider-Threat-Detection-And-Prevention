@@ -12,6 +12,13 @@ from backend.app.application.interfaces.security_service import ISecurityService
 from backend.app.infrastructure.database.connection import async_session_maker
 from backend.app.infrastructure.database.repositories import UserRepository
 from backend.app.infrastructure.security.jwt_handler import SecurityService
+from backend.app.application.interfaces.threat_repository import IThreatRepository
+from backend.app.infrastructure.database.repositories.parquet_threat_repository import ParquetThreatRepository
+from backend.app.application.interfaces.alert_repository import IAlertRepository
+from backend.app.infrastructure.database.repositories.parquet_alert_repository import ParquetAlertRepository
+from backend.app.application.interfaces.analytics_repository import IAnalyticsRepository
+from backend.app.infrastructure.analytics.model_analytics_repository import ModelAnalyticsRepository
+from pathlib import Path
 
 logger = structlog.get_logger("app.api.dependencies")
 
@@ -115,12 +122,11 @@ class RoleChecker:
         self,
         current_user: User = Depends(get_current_active_user)
     ) -> User:
-        assert current_user.role is not None
-        if current_user.role.name not in self.allowed_roles:
+        if current_user.role is None or current_user.role.name not in self.allowed_roles:
             logger.warning(
                 "Access denied: insufficient permissions",
                 user_id=current_user.id,
-                user_role=current_user.role.name.value,
+                user_role=current_user.role.name.value if current_user.role else None,
                 allowed_roles=[r.value for r in self.allowed_roles]
             )
             raise HTTPException(
@@ -128,3 +134,39 @@ class RoleChecker:
                 detail="You do not have permission to access this resource"
             )
         return current_user
+
+
+# Threat, alert and analytics data is for analysts and administrators only; a plain `user` account gets 403.
+require_analyst = RoleChecker([RoleName.ANALYST, RoleName.ADMIN])
+
+
+def get_threat_repository() -> IThreatRepository:
+    """
+    Dependency injection provider returning the concrete ThreatRepository (Parquet).
+    The file path is resolved relative to the project root.
+    """
+    project_root = Path(__file__).resolve().parent.parent.parent.parent.parent
+    parquet_path = project_root / "datasets" / "processed" / "final_risk_scores.parquet"
+    return ParquetThreatRepository(str(parquet_path))
+
+
+def get_alert_repository() -> IAlertRepository:
+    """
+    Dependency injection provider returning the concrete AlertRepository (Parquet).
+    """
+    project_root = Path(__file__).resolve().parent.parent.parent.parent.parent
+    risk_path = project_root / "datasets" / "processed" / "final_risk_scores.parquet"
+    shap_path = project_root / "datasets" / "processed" / "shap_explanations.parquet"
+    graph_path = project_root / "datasets" / "processed" / "graphrag_evidence.parquet"
+    return ParquetAlertRepository(str(risk_path), str(shap_path), str(graph_path))
+
+
+def get_analytics_repository() -> IAnalyticsRepository:
+    """
+    Dependency injection provider returning the concrete ModelAnalyticsRepository.
+    Resolves the reports directory relative to the project root so the repository
+    can locate pre-computed JSON metrics files regardless of working directory.
+    """
+    project_root = Path(__file__).resolve().parent.parent.parent.parent.parent
+    reports_dir = project_root / "reports"
+    return ModelAnalyticsRepository(str(reports_dir))

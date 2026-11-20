@@ -1,0 +1,10 @@
+{
+  "cpu": "11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz",
+  "logical_cpus": "16",
+  "ram_gb": "15.7",
+  "gpu": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+  "torch": "2.6.0+cu124",
+  "cuda": "12.4",
+  "python": "3.13.7",
+  "os": "Windows-11-10.0.26300-SP0"
+}

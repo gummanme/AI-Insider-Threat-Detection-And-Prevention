@@ -1,0 +1,20 @@
+{
+  "V1": {
+    "register": 201,
+    "role": "admin",
+    "login": 200,
+    "data": {
+      "/api/v1/alerts?limit=1": 200,
+      "/api/v1/threats?limit=1": 200,
+      "/api/v1/analytics/models": 200
+    },
+    "account": "audit.probe.1795172527@example.com"
+  },
+  "V2b": {
+    "status": "authenticated"
+  },
+  "V4": {
+    "login_id": 575,
+    "http": 200
+  }
+}

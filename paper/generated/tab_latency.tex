@@ -1,0 +1,16 @@
+\begin{table}[!t]
+\centering
+\caption{Latency of the IAM/response layer over 50 repeated runs on the local containerized deployment (milliseconds).}
+\label{tab:latency}
+\footnotesize
+\begin{tabular}{@{}p{3.6cm}rrrr@{}}
+\toprule
+Operation & Median & Mean & p95 & Max \\
+\midrule
+Alert ingestion to enforcement (HTTP round trip) & 43.8 & 58.2 & 107.9 & 132.5 \\
+Revoked-token check after alert & 5.8 & 6.5 & 8.5 & 14.7 \\
+Risk-adaptive sign-in decision & 26.0 & 77.3 & 62.4 & 2293.3 \\
+Authorization decision & 15.0 & 28.5 & 64.1 & 66.5 \\
+\bottomrule
+\end{tabular}
+\end{table}

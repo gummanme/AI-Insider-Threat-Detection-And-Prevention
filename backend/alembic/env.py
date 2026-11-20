@@ -9,6 +9,7 @@ from alembic import context
 from backend.app.config import settings
 from backend.app.infrastructure.database.connection import Base
 from backend.app.infrastructure.database.models import UserDB, RoleDB, RefreshTokenDB
+from backend.app.infrastructure.iam import db_models as _iam_models  # noqa: F401  (registers IAM tables)
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

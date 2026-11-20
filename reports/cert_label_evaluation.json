@@ -1,0 +1,503 @@
+{
+  "sessions": 470591,
+  "malicious_sessions_event": 621,
+  "malicious_sessions_window": 1999,
+  "insiders": 70,
+  "insiders_with_labelled_sessions": 72,
+  "answer_events": 7323,
+  "answer_events_in_timeline": 3463,
+  "event": [
+    {
+      "model": "Isolation Forest",
+      "roc_auc": 0.8510945074542566,
+      "pr_auc": 0.005987248099911882,
+      "p@50": 0.0,
+      "r@50": 0.0,
+      "p@100": 0.0,
+      "r@100": 0.0,
+      "p@500": 0.0,
+      "r@500": 0.0,
+      "p@1190": 0.0,
+      "r@1190": 0.0,
+      "p@5000": 0.0008,
+      "r@5000": 0.00644122383252818
+    },
+    {
+      "model": "LSTM Autoencoder",
+      "roc_auc": 0.5932742871825477,
+      "pr_auc": 0.0017952585285964506,
+      "p@50": 0.0,
+      "r@50": 0.0,
+      "p@100": 0.01,
+      "r@100": 0.001610305958132045,
+      "p@500": 0.002,
+      "r@500": 0.001610305958132045,
+      "p@1190": 0.0008403361344537816,
+      "r@1190": 0.001610305958132045,
+      "p@5000": 0.0008,
+      "r@5000": 0.00644122383252818
+    },
+    {
+      "model": "GNN (GraphSAGE)",
+      "roc_auc": 0.44377801961320246,
+      "pr_auc": 0.0011076833581493792,
+      "p@50": 0.0,
+      "r@50": 0.0,
+      "p@100": 0.0,
+      "r@100": 0.0,
+      "p@500": 0.0,
+      "r@500": 0.0,
+      "p@1190": 0.0,
+      "r@1190": 0.0,
+      "p@5000": 0.0,
+      "r@5000": 0.0
+    },
+    {
+      "model": "CNN Autoencoder",
+      "roc_auc": 0.8187318788327086,
+      "pr_auc": 0.0052663306923524215,
+      "p@50": 0.02,
+      "r@50": 0.001610305958132045,
+      "p@100": 0.01,
+      "r@100": 0.001610305958132045,
+      "p@500": 0.004,
+      "r@500": 0.00322061191626409,
+      "p@1190": 0.0016806722689075631,
+      "r@1190": 0.00322061191626409,
+      "p@5000": 0.0044,
+      "r@5000": 0.03542673107890499
+    },
+    {
+      "model": "Fusion (final_risk_score)",
+      "roc_auc": 0.7692566322371555,
+      "pr_auc": 0.0030292669481264884,
+      "p@50": 0.0,
+      "r@50": 0.0,
+      "p@100": 0.0,
+      "r@100": 0.0,
+      "p@500": 0.0,
+      "r@500": 0.0,
+      "p@1190": 0.0,
+      "r@1190": 0.0,
+      "p@5000": 0.0,
+      "r@5000": 0.0
+    }
+  ],
+  "window": [
+    {
+      "model": "Isolation Forest",
+      "roc_auc": 0.7529741098269626,
+      "pr_auc": 0.01076318097875996,
+      "p@50": 0.02,
+      "r@50": 0.0005002501250625312,
+      "p@100": 0.01,
+      "r@100": 0.0005002501250625312,
+      "p@500": 0.01,
+      "r@500": 0.0025012506253126563,
+      "p@1190": 0.004201680672268907,
+      "r@1190": 0.0025012506253126563,
+      "p@5000": 0.0028,
+      "r@5000": 0.007003501750875438
+    },
+    {
+      "model": "LSTM Autoencoder",
+      "roc_auc": 0.5847552061404759,
+      "pr_auc": 0.005748622858987559,
+      "p@50": 0.0,
+      "r@50": 0.0,
+      "p@100": 0.02,
+      "r@100": 0.0010005002501250625,
+      "p@500": 0.008,
+      "r@500": 0.002001000500250125,
+      "p@1190": 0.005042016806722689,
+      "r@1190": 0.0030015007503751876,
+      "p@5000": 0.0056,
+      "r@5000": 0.014007003501750876
+    },
+    {
+      "model": "GNN (GraphSAGE)",
+      "roc_auc": 0.4574855290519573,
+      "pr_auc": 0.003713969412522796,
+      "p@50": 0.0,
+      "r@50": 0.0,
+      "p@100": 0.0,
+      "r@100": 0.0,
+      "p@500": 0.0,
+      "r@500": 0.0,
+      "p@1190": 0.0,
+      "r@1190": 0.0,
+      "p@5000": 0.0,
+      "r@5000": 0.0
+    },
+    {
+      "model": "CNN Autoencoder",
+      "roc_auc": 0.7480115481350126,
+      "pr_auc": 0.010371922504388426,
+      "p@50": 0.02,
+      "r@50": 0.0005002501250625312,
+      "p@100": 0.01,
+      "r@100": 0.0005002501250625312,
+      "p@500": 0.006,
+      "r@500": 0.0015007503751875938,
+      "p@1190": 0.0033613445378151263,
+      "r@1190": 0.002001000500250125,
+      "p@5000": 0.0074,
+      "r@5000": 0.018509254627313655
+    },
+    {
+      "model": "Fusion (final_risk_score)",
+      "roc_auc": 0.6828445636073064,
+      "pr_auc": 0.006920379467279693,
+      "p@50": 0.0,
+      "r@50": 0.0,
+      "p@100": 0.0,
+      "r@100": 0.0,
+      "p@500": 0.0,
+      "r@500": 0.0,
+      "p@1190": 0.0,
+      "r@1190": 0.0,
+      "p@5000": 0.0,
+      "r@5000": 0.0
+    }
+  ],
+  "flags": {
+    "IF flag": {
+      "flagged": 9412,
+      "tp": 27,
+      "precision": 0.002868678283042924,
+      "recall": 0.043478260869565216,
+      "f1": 0.005382238612578491
+    },
+    "LSTM flag": {
+      "flagged": 23585,
+      "tp": 35,
+      "precision": 0.001483994064023744,
+      "recall": 0.05636070853462158,
+      "f1": 0.002891844997108155
+    },
+    "GNN flag": {
+      "flagged": 29007,
+      "tp": 3,
+      "precision": 0.0001034233116144379,
+      "recall": 0.004830917874396135,
+      "f1": 0.00020251113811259617
+    },
+    ">=2 models agree": {
+      "flagged": 9020,
+      "tp": 2,
+      "precision": 0.00022172949002217295,
+      "recall": 0.00322061191626409,
+      "f1": 0.00041489472046468207
+    },
+    "All 3 agree": {
+      "flagged": 1410,
+      "tp": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    "High band": {
+      "flagged": 1190,
+      "tp": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    }
+  },
+  "users": [
+    {
+      "model": "Isolation Forest",
+      "insiders_in_top10": 4,
+      "insiders_in_top50": 16,
+      "insiders_in_top100": 29,
+      "median_insider_rank": 124.0,
+      "top10_users": [
+        "DLM0051",
+        "AJF0370",
+        "HSB0196",
+        "HPH0075",
+        "MCF0600",
+        "KLH0596",
+        "MAR0955",
+        "LBH0942",
+        "SAA0999",
+        "RKD0604"
+      ]
+    },
+    {
+      "model": "LSTM Autoencoder",
+      "insiders_in_top10": 1,
+      "insiders_in_top50": 5,
+      "insiders_in_top100": 11,
+      "median_insider_rank": 409.5,
+      "top10_users": [
+        "MBR0724",
+        "IBB0696",
+        "BAL0044",
+        "AJF0370",
+        "IBB0359",
+        "MOS0047",
+        "EIS0041",
+        "HDS0367",
+        "JDF0593",
+        "LCB0664"
+      ]
+    },
+    {
+      "model": "GNN (GraphSAGE)",
+      "insiders_in_top10": 0,
+      "insiders_in_top50": 1,
+      "insiders_in_top100": 4,
+      "median_insider_rank": 505.0,
+      "top10_users": [
+        "MSS0001",
+        "AVM0947",
+        "MLL0598",
+        "BRM0995",
+        "IBS0836",
+        "CAS0507",
+        "BRS0734",
+        "NRF0137",
+        "MBJ0312",
+        "AJF0370"
+      ]
+    },
+    {
+      "model": "CNN Autoencoder",
+      "insiders_in_top10": 5,
+      "insiders_in_top50": 8,
+      "insiders_in_top100": 12,
+      "median_insider_rank": 207.0,
+      "top10_users": [
+        "IBB0359",
+        "BSS0369",
+        "EIS0041",
+        "MOS0047",
+        "BAL0044",
+        "GTD0219",
+        "HDS0367",
+        "MPM0220",
+        "AJF0370",
+        "CCA0046"
+      ]
+    },
+    {
+      "model": "Fusion (final_risk_score)",
+      "insiders_in_top10": 1,
+      "insiders_in_top50": 3,
+      "insiders_in_top100": 20,
+      "median_insider_rank": 172.5,
+      "top10_users": [
+        "AVM0947",
+        "AJF0370",
+        "BRM0995",
+        "IBB0359",
+        "BAJ0654",
+        "BSS0369",
+        "OBH0499",
+        "MSS0001",
+        "IBS0836",
+        "BJP0134"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "scenario": 1,
+      "malicious_sessions": 69,
+      "accounts": 30,
+      "found_in_top5000": 0,
+      "median_score": 0.1644232022163704,
+      "medium_or_high": 0
+    },
+    {
+      "scenario": 2,
+      "malicious_sessions": 500,
+      "accounts": 30,
+      "found_in_top5000": 0,
+      "median_score": 0.2012351417415354,
+      "medium_or_high": 106
+    },
+    {
+      "scenario": 3,
+      "malicious_sessions": 52,
+      "accounts": 12,
+      "found_in_top5000": 0,
+      "median_score": 0.13479150052778088,
+      "medium_or_high": 4
+    }
+  ],
+  "ablation": {
+    "cutoff": "2010-12-03 09:10:00",
+    "train_sessions": 329416,
+    "test_sessions": 141175,
+    "test_positives": 172,
+    "chosen_weights": {
+      "IF": 0.25,
+      "LSTM": 0.0,
+      "GNN": 0.0,
+      "CNN": 0.75
+    },
+    "train_pr_auc": 0.006066091918706467,
+    "test": {
+      "current fusion": {
+        "pr_auc": 0.0032544608437509327,
+        "roc_auc": 0.7839420866684512,
+        "p@500": 0.0,
+        "r@500": 0.0
+      },
+      "tuned weights": {
+        "pr_auc": 0.007047126835840261,
+        "roc_auc": 0.8690938292752801,
+        "p@500": 0.002,
+        "r@500": 0.005813953488372093
+      },
+      "IF alone": {
+        "pr_auc": 0.007127869755501758,
+        "roc_auc": 0.8676380834054496,
+        "p@500": 0.0,
+        "r@500": 0.0
+      },
+      "LSTM alone": {
+        "pr_auc": 0.0021000534076380515,
+        "roc_auc": 0.6035910872092611,
+        "p@500": 0.0,
+        "r@500": 0.0
+      },
+      "GNN alone": {
+        "pr_auc": 0.0009816046029461386,
+        "roc_auc": 0.38096086608086355,
+        "p@500": 0.0,
+        "r@500": 0.0
+      },
+      "CNN alone": {
+        "pr_auc": 0.004900418667247261,
+        "roc_auc": 0.8086920961107705,
+        "p@500": 0.004,
+        "r@500": 0.011627906976744186
+      }
+    }
+  },
+  "top_sessions": [
+    {
+      "user": "AVM0947",
+      "final_risk_score": 0.6898895436606336,
+      "y_event": 0,
+      "scenario": 0
+    },
+    {
+      "user": "AVM0947",
+      "final_risk_score": 0.6862476221252896,
+      "y_event": 0,
+      "scenario": 0
+    },
+    {
+      "user": "AJF0370",
+      "final_risk_score": 0.6676100038382053,
+      "y_event": 0,
+      "scenario": 0
+    },
+    {
+      "user": "AVM0947",
+      "final_risk_score": 0.662513325883203,
+      "y_event": 0,
+      "scenario": 0
+    },
+    {
+      "user": "AVM0947",
+      "final_risk_score": 0.6615986382755642,
+      "y_event": 0,
+      "scenario": 0
+    },
+    {
+      "user": "AVM0947",
+      "final_risk_score": 0.6601862735082127,
+      "y_event": 0,
+      "scenario": 0
+    },
+    {
+      "user": "AVM0947",
+      "final_risk_score": 0.6592055990574912,
+      "y_event": 0,
+      "scenario": 0
+    },
+    {
+      "user": "AVM0947",
+      "final_risk_score": 0.6590141733557076,
+      "y_event": 0,
+      "scenario": 0
+    },
+    {
+      "user": "AVM0947",
+      "final_risk_score": 0.6589240031388459,
+      "y_event": 0,
+      "scenario": 0
+    },
+    {
+      "user": "AVM0947",
+      "final_risk_score": 0.6586098871160961,
+      "y_event": 0,
+      "scenario": 0
+    },
+    {
+      "user": "AVM0947",
+      "final_risk_score": 0.6576815062281138,
+      "y_event": 0,
+      "scenario": 0
+    },
+    {
+      "user": "AVM0947",
+      "final_risk_score": 0.6575429445299511,
+      "y_event": 0,
+      "scenario": 0
+    },
+    {
+      "user": "AVM0947",
+      "final_risk_score": 0.6573424567848534,
+      "y_event": 0,
+      "scenario": 0
+    },
+    {
+      "user": "AVM0947",
+      "final_risk_score": 0.6571137990488156,
+      "y_event": 0,
+      "scenario": 0
+    },
+    {
+      "user": "AVM0947",
+      "final_risk_score": 0.656994700935492,
+      "y_event": 0,
+      "scenario": 0
+    },
+    {
+      "user": "AVM0947",
+      "final_risk_score": 0.6566084710476312,
+      "y_event": 0,
+      "scenario": 0
+    },
+    {
+      "user": "AVM0947",
+      "final_risk_score": 0.6564439459691985,
+      "y_event": 0,
+      "scenario": 0
+    },
+    {
+      "user": "AVM0947",
+      "final_risk_score": 0.6562959230472065,
+      "y_event": 0,
+      "scenario": 0
+    },
+    {
+      "user": "AVM0947",
+      "final_risk_score": 0.6557370250639829,
+      "y_event": 0,
+      "scenario": 0
+    },
+    {
+      "user": "AVM0947",
+      "final_risk_score": 0.6554702398908667,
+      "y_event": 0,
+      "scenario": 0
+    }
+  ]
+}

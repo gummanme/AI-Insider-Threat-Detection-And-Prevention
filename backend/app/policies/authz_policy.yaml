@@ -1,0 +1,93 @@
+# RBAC + ABAC authorisation policy for the simulated corporate applications.
+version: 1
+
+# CERT LDAP job role -> RBAC roles. Anything not listed gets `default`.
+role_mapping:
+  default: [employee]
+  ITAdmin: [employee, it_admin]
+  SystemsEngineer: [employee, engineer]
+  SoftwareEngineer: [employee, engineer]
+  ComputerProgrammer: [employee, engineer]
+  ComputerScientist: [employee, engineer]
+  Accountant: [employee, finance_analyst]
+  Director: [employee, manager, executive]
+  VicePresident: [employee, manager, executive]
+  President: [employee, manager, executive]
+  Manager: [employee, manager]
+  HumanResourceSpecialist: [employee, hr_specialist]
+  Attorney: [employee, legal]
+  SecurityGuard: [employee, physical_security]
+
+# Roles that can only be held through just-in-time elevation (with an expiry).
+jit_roles:
+  domain_admin: {max_minutes: 120}
+  db_admin: {max_minutes: 240}
+  payroll_admin: {max_minutes: 60}
+
+# Resource registry. Unknown resources inherit department from the first segment.
+resources:
+  finance.payroll:      {department: Finance, group: finance.payroll, sensitive: true}
+  finance.ledger:       {department: Finance, group: finance.ledger, sensitive: true}
+  hr.records:           {department: Administration, group: hr.records, sensitive: true}
+  it.database:          {department: Administration, group: it.database, sensitive: true}
+  it.domain_controller: {department: Administration, group: it.admin, sensitive: true}
+  eng.source_repo:      {department: ResearchAndEngineering, group: eng.source, sensitive: true}
+  sales.crm:            {department: SalesAndMarketing, group: sales.crm, sensitive: false}
+  shared.intranet:      {department: "*", group: shared.general, sensitive: false}
+  shared.restricted_share: {department: Administration, group: shared.restricted, sensitive: true}
+  endpoint.agent:       {department: "*", group: endpoint.agent, sensitive: false}
+
+# Actions. `category` is matched by category blocks; `sensitive` triggers step-up MFA when flagged.
+permissions:
+  file.read:      {roles: [employee]}
+  file.download:  {roles: [employee], category: download}
+  file.share:     {roles: [employee], category: share}
+  email.send:     {roles: [employee]}
+  usb.write:      {roles: [employee], category: removable_media}
+  cloud.upload:   {roles: [employee], category: cloud_upload}
+  app.open:       {roles: [employee], scope: own_department}
+  db.query:
+    roles: [it_admin, engineer, db_admin]
+    sensitive: true
+  payroll.export:
+    roles: [finance_analyst, payroll_admin]
+    sensitive: true
+    abac:
+      - {attr: user.functional_unit, op: eq, value: Finance, message: "payroll export is limited to the Finance department"}
+      - {attr: user.risk, op: lt, value: 60, message: "user risk score is too high for payroll export"}
+  hr.view_records:
+    roles: [hr_specialist, manager]
+    sensitive: true
+    abac:
+      - {attr: user.risk, op: lt, value: 70}
+  admin.manage_users:
+    roles: [it_admin, domain_admin]
+    sensitive: true
+    abac:
+      - {attr: device.trust, op: eq, value: trusted, message: "privileged actions need a trusted device"}
+      - {attr: user.risk, op: lt, value: 50}
+  agent.disable:
+    roles: [it_admin]
+    sensitive: true
+
+# Cross-department access: low-risk users are held for analyst approval, others are denied.
+cross_department:
+  hold_below_risk: 40
+  hold_ttl_seconds: 600
+
+# Risk-adaptive login scoring.
+login:
+  weights:
+    new_country: 35
+    impossible_travel: 60
+    new_device: 20
+    off_hours: 15
+    risk_factor: 0.5          # user rolling risk * factor is added
+  thresholds:                  # total score -> outcome
+    step_up: 30
+    hold: 60
+    deny: 110
+  impossible_travel_kmh: 900
+  min_travel_km: 150
+  deny_when_user_risk_at_least: 95
+  off_hours_grace_hours: 1

@@ -1,0 +1,179 @@
+{
+  "model": "Graph Autoencoder (GraphSAGE)",
+  "pytorch_version": "2.14.0+cpu",
+  "trained_at": "2026-09-23T07:58:30.072005",
+  "training_duration_seconds": 30.41,
+  "hyperparameters": {
+    "in_channels": 14,
+    "hidden_dim": 32,
+    "latent_dim": 16,
+    "num_epochs": 200,
+    "learning_rate": 0.005,
+    "random_seed": 42
+  },
+  "threshold": {
+    "value": 0.020411,
+    "percentile": 95
+  },
+  "input": {
+    "nodes_file": "C:\\Users\\jonna\\Downloads\\insider_threat\\insider_threat\\datasets\\processed\\gnn_nodes.parquet",
+    "edges_file": "C:\\Users\\jonna\\Downloads\\insider_threat\\insider_threat\\datasets\\processed\\gnn_edges.parquet",
+    "n_nodes": 2003,
+    "n_edges": 48542,
+    "n_features": 14,
+    "feature_columns": [
+      "total_events",
+      "total_sessions",
+      "unique_pcs_used",
+      "email_sent_count",
+      "file_access_count",
+      "usb_connect_count",
+      "psych_openness",
+      "psych_conscientiousness",
+      "psych_extraversion",
+      "psych_agreeableness",
+      "psych_neuroticism",
+      "after_hours_ratio",
+      "weekend_ratio",
+      "unique_users"
+    ]
+  },
+  "results": {
+    "n_users": 1000,
+    "n_normal": 950,
+    "n_anomalies": 50,
+    "pct_anomaly": 5.0,
+    "score_mean": 0.008625,
+    "score_std": 0.006198,
+    "score_max": 0.052366
+  },
+  "outputs": {
+    "model_file": "C:\\Users\\jonna\\Downloads\\insider_threat\\insider_threat\\models\\gnn_model.pt",
+    "predictions_file": "C:\\Users\\jonna\\Downloads\\insider_threat\\insider_threat\\datasets\\processed\\gnn_predictions.parquet",
+    "metrics_file": "C:\\Users\\jonna\\Downloads\\insider_threat\\insider_threat\\reports\\gnn_metrics.json",
+    "loss_curve": "C:\\Users\\jonna\\Downloads\\insider_threat\\insider_threat\\reports\\gnn_loss_curve.png",
+    "error_dist": "C:\\Users\\jonna\\Downloads\\insider_threat\\insider_threat\\reports\\gnn_reconstruction_error_dist.png"
+  },
+  "top_20_anomalies": [
+    {
+      "node_id": 684,
+      "name": "MSS0001",
+      "gnn_anomaly_score": 0.052365582436323166,
+      "gnn_anomaly_prediction": 1
+    },
+    {
+      "node_id": 86,
+      "name": "AVM0947",
+      "gnn_anomaly_score": 0.04750172421336174,
+      "gnn_anomaly_prediction": 1
+    },
+    {
+      "node_id": 667,
+      "name": "MLL0598",
+      "gnn_anomaly_score": 0.04393155500292778,
+      "gnn_anomaly_prediction": 1
+    },
+    {
+      "node_id": 129,
+      "name": "BRM0995",
+      "gnn_anomaly_score": 0.037543606013059616,
+      "gnn_anomaly_prediction": 1
+    },
+    {
+      "node_id": 444,
+      "name": "IBS0836",
+      "gnn_anomaly_score": 0.03725369647145271,
+      "gnn_anomaly_prediction": 1
+    },
+    {
+      "node_id": 156,
+      "name": "CAS0507",
+      "gnn_anomaly_score": 0.03606352582573891,
+      "gnn_anomaly_prediction": 1
+    },
+    {
+      "node_id": 34,
+      "name": "AJF0370",
+      "gnn_anomaly_score": 0.03301563113927841,
+      "gnn_anomaly_prediction": 1
+    },
+    {
+      "node_id": 130,
+      "name": "BRS0734",
+      "gnn_anomaly_score": 0.02977602370083332,
+      "gnn_anomaly_prediction": 1
+    },
+    {
+      "node_id": 727,
+      "name": "NRF0137",
+      "gnn_anomaly_score": 0.0297566968947649,
+      "gnn_anomaly_prediction": 1
+    },
+    {
+      "node_id": 114,
+      "name": "BJP0134",
+      "gnn_anomaly_score": 0.029733067378401756,
+      "gnn_anomaly_prediction": 1
+    },
+    {
+      "node_id": 633,
+      "name": "MBJ0312",
+      "gnn_anomaly_score": 0.029063284397125244,
+      "gnn_anomaly_prediction": 1
+    },
+    {
+      "node_id": 55,
+      "name": "AMJ0297",
+      "gnn_anomaly_score": 0.028493646532297134,
+      "gnn_anomaly_prediction": 1
+    },
+    {
+      "node_id": 89,
+      "name": "BAJ0654",
+      "gnn_anomaly_score": 0.028410593047738075,
+      "gnn_anomaly_prediction": 1
+    },
+    {
+      "node_id": 734,
+      "name": "OBH0499",
+      "gnn_anomaly_score": 0.028297245502471924,
+      "gnn_anomaly_prediction": 1
+    },
+    {
+      "node_id": 328,
+      "name": "FFC0891",
+      "gnn_anomaly_score": 0.027884632349014282,
+      "gnn_anomaly_prediction": 1
+    },
+    {
+      "node_id": 995,
+      "name": "ZKS0899",
+      "gnn_anomaly_score": 0.027505027130246162,
+      "gnn_anomaly_prediction": 1
+    },
+    {
+      "node_id": 452,
+      "name": "IIW0249",
+      "gnn_anomaly_score": 0.027102502062916756,
+      "gnn_anomaly_prediction": 1
+    },
+    {
+      "node_id": 951,
+      "name": "VTT0385",
+      "gnn_anomaly_score": 0.026907959952950478,
+      "gnn_anomaly_prediction": 1
+    },
+    {
+      "node_id": 791,
+      "name": "RAM0447",
+      "gnn_anomaly_score": 0.02665618062019348,
+      "gnn_anomaly_prediction": 1
+    },
+    {
+      "node_id": 93,
+      "name": "BAM0636",
+      "gnn_anomaly_score": 0.02588627301156521,
+      "gnn_anomaly_prediction": 1
+    }
+  ]
+}

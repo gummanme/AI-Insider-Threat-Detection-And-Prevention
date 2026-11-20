@@ -1,0 +1,99 @@
+{
+  "soc alerts without token -> 401": {
+    "ok": true
+  },
+  "authz/check without service key -> 401": {
+    "ok": true
+  },
+  "ingest without auth -> 401": {
+    "ok": true,
+    "http": 401
+  },
+  "ingest with analyst token (needs lead) -> 403": {
+    "ok": true,
+    "http": 403
+  },
+  "legacy /api/v1/alerts rejects SOC token": {
+    "ok": true,
+    "http": 401
+  },
+  "audit log needs soc_lead (analyst -> 403)": {
+    "ok": true,
+    "http": 403
+  },
+  "policy edit needs admin (lead -> 403)": {
+    "ok": true,
+    "http": 403
+  },
+  "dev TOTP helper is exposed with the service key (IAM_DEMO_ENDPOINTS on)": {
+    "ok": true,
+    "http": 200
+  },
+  "SOC passwordless demo sign-in is enabled in this deployment": {
+    "ok": true
+  },
+  "test_user": "CLB0774",
+  "employee IAM token rejected by SOC API": {
+    "ok": true,
+    "http": 401
+  },
+  "alert at risk 75 executes restrict tier": {
+    "ok": true,
+    "tier": "restrict",
+    "actions": [
+      [
+        "block_category",
+        "executed"
+      ],
+      [
+        "monitor",
+        "executed"
+      ],
+      [
+        "notify_analyst",
+        "executed"
+      ],
+      [
+        "restrict_resources",
+        "executed"
+      ],
+      [
+        "terminate_sessions",
+        "executed"
+      ]
+    ]
+  },
+  "cloud upload denied before restart": {
+    "ok": true,
+    "rule": "restriction:blocked_category"
+  },
+  "restart_seconds": 12.1,
+  "cloud upload still denied after backend restart (state in Postgres/Redis)": {
+    "ok": true,
+    "rule": "restriction:blocked_category",
+    "risk": 75.0
+  },
+  "revoked session still invalid after restart": {
+    "ok": true
+  },
+  "authz without device_id treats the device as trusted (caller-supplied context)": {
+    "ok": true,
+    "decision": "allow"
+  },
+  "undo lifts restrictions": {
+    "ok": true,
+    "undone": 6
+  },
+  "undo leaves the rolling risk score unchanged": {
+    "ok": true,
+    "risk_after_undo": 75.0
+  },
+  "after undo, the next login outcome": {
+    "ok": true,
+    "status": "mfa_required"
+  },
+  "audit chain verifies after probes": {
+    "ok": true,
+    "entries": 1379
+  }
+}

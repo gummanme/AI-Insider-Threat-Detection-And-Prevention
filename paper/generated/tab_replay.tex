@@ -1,0 +1,23 @@
+\begin{table}[!t]
+\centering
+\caption{Offline replay of the deployed response policy over the time-ordered test period (seed~0), without analyst intervention. Counts are accounts; in parentheses, how many of them are among the 31 accounts with malicious test-period sessions. Alerts are sessions whose calibrated score reaches 40. \emph{Deployed}: the response policy as shipped; \emph{gated}: playbooks apply only from user risk 70 (\texttt{playbook\_min\_risk}). Negative delays mean the account was blocked before its first malicious event.}
+\label{tab:replay}
+\footnotesize
+\begin{tabular}{@{}p{3.1cm}rrr@{}}
+\toprule
+Alert source & Fusion, deployed & Fusion, gated & IF, deployed \\
+\midrule
+Alerts (sessions) & 5,038 & 5,038 & 47,346 \\
+Malicious sessions among alerts & 19 & 19 & 199 \\
+Alerted accounts & 210 (17) & 210 (17) & 461 (29) \\
+Any blocking action executed & 189 (16) & 42 (2) & 330 (25) \\
+-- resources/categories restricted & 136 (15) & 42 (2) & 221 (25) \\
+-- sessions terminated & 101 (7) & 28 (1) & 206 (24) \\
+-- suspension staged for a lead & 29 (1) & 29 (1) & 110 (19) \\
+Actions staged: two-person rule & 98 & 83 & 153 \\
+Actions staged: rate limit & 26 & 9 & 0 \\
+Accounts blocked only by playbooks & 147 & 0 & 126 \\
+Median days, first malicious event to first block & -2.1 & -2.8 & -10.4 \\
+\bottomrule
+\end{tabular}
+\end{table}

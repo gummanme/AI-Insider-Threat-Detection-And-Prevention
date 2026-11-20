@@ -1,0 +1,23 @@
+\begin{table}[!t]
+\centering
+\caption{Ablations under the time-ordered protocol (mean\,$\pm$\,std over five seeds).}
+\label{tab:ablation}
+\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Variant & PR-AUC & ROC-AUC & P@1000 \\
+\midrule
+Weighted fusion (system) & 0.0054\,$\pm$\,0.0004 & 0.836\,$\pm$\,0.011 & 0.001 \\
+-- without GNN & 0.0062\,$\pm$\,0.0003 & 0.842\,$\pm$\,0.008 & 0.003 \\
+-- without LSTM-AE & 0.0059\,$\pm$\,0.0006 & 0.848\,$\pm$\,0.013 & 0.000 \\
+-- without Isolation Forest & 0.0019\,$\pm$\,0.0002 & 0.614\,$\pm$\,0.037 & 0.000 \\
+-- without psychometric attributes & 0.0063\,$\pm$\,0.0003 & 0.863\,$\pm$\,0.005 & 0.002 \\
+\midrule
+Isolation Forest & 0.0070\,$\pm$\,0.0004 & 0.857\,$\pm$\,0.007 & 0.000 \\
+-- without psychometric attributes & 0.0077\,$\pm$\,0.0001 & 0.878\,$\pm$\,0.003 & 0.000 \\
+\midrule
+GNN & 0.0021\,$\pm$\,0.0003 & 0.635\,$\pm$\,0.044 & 0.000 \\
+-- without psychometric attributes & 0.0023\,$\pm$\,0.0004 & 0.687\,$\pm$\,0.055 & 0.001 \\
+\bottomrule
+\end{tabular}
+\end{table}

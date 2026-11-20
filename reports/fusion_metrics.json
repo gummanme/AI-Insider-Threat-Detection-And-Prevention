@@ -1,0 +1,284 @@
+{
+  "total_sessions": 470591,
+  "weights": {
+    "isolation_forest": 0.33,
+    "lstm": 0.33,
+    "gnn": 0.34
+  },
+  "risk_distribution": {
+    "LOW": 433831,
+    "MEDIUM": 35570,
+    "HIGH": 1190,
+    "CRITICAL": 0
+  },
+  "model_agreement": {
+    "0_flags": 419017,
+    "1_flag": 42554,
+    "2_flags": 7610,
+    "3_flags": 1410
+  },
+  "top_users": [
+    {
+      "user": "AVM0947",
+      "mean_risk_score": 0.601150588966821,
+      "max_risk_score": 0.6898895436606336,
+      "critical_sessions": 0,
+      "total_sessions": 375
+    },
+    {
+      "user": "MLL0598",
+      "mean_risk_score": 0.49326662423587136,
+      "max_risk_score": 0.5248550205955014,
+      "critical_sessions": 0,
+      "total_sessions": 346
+    },
+    {
+      "user": "BRM0995",
+      "mean_risk_score": 0.4869276735455474,
+      "max_risk_score": 0.645810591494261,
+      "critical_sessions": 0,
+      "total_sessions": 642
+    },
+    {
+      "user": "MSS0001",
+      "mean_risk_score": 0.474922108557371,
+      "max_risk_score": 0.5391341287050121,
+      "critical_sessions": 0,
+      "total_sessions": 614
+    },
+    {
+      "user": "ZKS0899",
+      "mean_risk_score": 0.4448034520311877,
+      "max_risk_score": 0.5253281823037308,
+      "critical_sessions": 0,
+      "total_sessions": 385
+    },
+    {
+      "user": "BJM0111",
+      "mean_risk_score": 0.4318010242284637,
+      "max_risk_score": 0.5251138391970255,
+      "critical_sessions": 0,
+      "total_sessions": 442
+    },
+    {
+      "user": "BJP0134",
+      "mean_risk_score": 0.41638174739862066,
+      "max_risk_score": 0.5336595232194234,
+      "critical_sessions": 0,
+      "total_sessions": 615
+    },
+    {
+      "user": "HCM0267",
+      "mean_risk_score": 0.4161910075889929,
+      "max_risk_score": 0.4747080767440638,
+      "critical_sessions": 0,
+      "total_sessions": 346
+    },
+    {
+      "user": "HSB0196",
+      "mean_risk_score": 0.40648090577194906,
+      "max_risk_score": 0.49055471877609175,
+      "critical_sessions": 0,
+      "total_sessions": 494
+    },
+    {
+      "user": "VTT0385",
+      "mean_risk_score": 0.40446178613126327,
+      "max_risk_score": 0.4885818477865417,
+      "critical_sessions": 0,
+      "total_sessions": 379
+    },
+    {
+      "user": "CLB0774",
+      "mean_risk_score": 0.3848904786511894,
+      "max_risk_score": 0.4927795442179168,
+      "critical_sessions": 0,
+      "total_sessions": 424
+    },
+    {
+      "user": "JNJ0556",
+      "mean_risk_score": 0.3835631038420011,
+      "max_risk_score": 0.4240264303698804,
+      "critical_sessions": 0,
+      "total_sessions": 345
+    },
+    {
+      "user": "IBS0836",
+      "mean_risk_score": 0.38191285881421494,
+      "max_risk_score": 0.5347094957863129,
+      "critical_sessions": 0,
+      "total_sessions": 722
+    },
+    {
+      "user": "MOH0273",
+      "mean_risk_score": 0.38149160222094086,
+      "max_risk_score": 0.4905831006393704,
+      "critical_sessions": 0,
+      "total_sessions": 401
+    },
+    {
+      "user": "CAS0507",
+      "mean_risk_score": 0.3801875450977328,
+      "max_risk_score": 0.5106162796636073,
+      "critical_sessions": 0,
+      "total_sessions": 735
+    },
+    {
+      "user": "IIW0249",
+      "mean_risk_score": 0.37965914501705955,
+      "max_risk_score": 0.5175854464038496,
+      "critical_sessions": 0,
+      "total_sessions": 435
+    },
+    {
+      "user": "AJF0370",
+      "mean_risk_score": 0.36988722965545623,
+      "max_risk_score": 0.6676100038382053,
+      "critical_sessions": 0,
+      "total_sessions": 1777
+    },
+    {
+      "user": "BRS0734",
+      "mean_risk_score": 0.3694047497343829,
+      "max_risk_score": 0.47997404487187156,
+      "critical_sessions": 0,
+      "total_sessions": 110
+    },
+    {
+      "user": "DLM0051",
+      "mean_risk_score": 0.3595442538688052,
+      "max_risk_score": 0.5243169594977277,
+      "critical_sessions": 0,
+      "total_sessions": 856
+    },
+    {
+      "user": "OBH0499",
+      "mean_risk_score": 0.35543351456125605,
+      "max_risk_score": 0.5532722408093751,
+      "critical_sessions": 0,
+      "total_sessions": 907
+    }
+  ],
+  "top_sessions": [
+    {
+      "session_id": "977c2ad0-8caf-4f89-bf8a-a68f941f0830",
+      "user": "AVM0947",
+      "final_risk_score": 0.6898895436606336,
+      "risk_category": "HIGH"
+    },
+    {
+      "session_id": "c061a596-96cc-4f7f-b23a-549be959cb6f",
+      "user": "AVM0947",
+      "final_risk_score": 0.6862476221252896,
+      "risk_category": "HIGH"
+    },
+    {
+      "session_id": "35439c79-3d9d-43f9-8b50-d08cf2bc60c6",
+      "user": "AJF0370",
+      "final_risk_score": 0.6676100038382053,
+      "risk_category": "HIGH"
+    },
+    {
+      "session_id": "34d3f368-9994-47e7-b229-202a7102094d",
+      "user": "AVM0947",
+      "final_risk_score": 0.662513325883203,
+      "risk_category": "HIGH"
+    },
+    {
+      "session_id": "43fec899-de8c-48e4-9545-572122a670d6",
+      "user": "AVM0947",
+      "final_risk_score": 0.6615986382755642,
+      "risk_category": "HIGH"
+    },
+    {
+      "session_id": "7445abd0-dc37-4ccf-89c0-859319e2e26a",
+      "user": "AVM0947",
+      "final_risk_score": 0.6601862735082127,
+      "risk_category": "HIGH"
+    },
+    {
+      "session_id": "41638e67-2240-47e3-90c0-b54e5c6abd99",
+      "user": "AVM0947",
+      "final_risk_score": 0.6592055990574912,
+      "risk_category": "HIGH"
+    },
+    {
+      "session_id": "4f7ff3da-e673-4fa5-be56-35b53a5d08e3",
+      "user": "AVM0947",
+      "final_risk_score": 0.6590141733557076,
+      "risk_category": "HIGH"
+    },
+    {
+      "session_id": "cc24758d-263f-4794-a99f-99663ed820fb",
+      "user": "AVM0947",
+      "final_risk_score": 0.6589240031388459,
+      "risk_category": "HIGH"
+    },
+    {
+      "session_id": "18f148ed-abd4-47d7-91c7-53827042da09",
+      "user": "AVM0947",
+      "final_risk_score": 0.6586098871160961,
+      "risk_category": "HIGH"
+    },
+    {
+      "session_id": "1aa8d386-3262-4bdb-857e-7d22765a9437",
+      "user": "AVM0947",
+      "final_risk_score": 0.6576815062281138,
+      "risk_category": "HIGH"
+    },
+    {
+      "session_id": "69b97e39-18d9-4adb-9439-a9c852e51dfe",
+      "user": "AVM0947",
+      "final_risk_score": 0.6575429445299511,
+      "risk_category": "HIGH"
+    },
+    {
+      "session_id": "617ad3e6-6085-4d15-9c43-6699b1c7c5b8",
+      "user": "AVM0947",
+      "final_risk_score": 0.6573424567848534,
+      "risk_category": "HIGH"
+    },
+    {
+      "session_id": "80418059-744e-4126-af8e-7009cc5155bb",
+      "user": "AVM0947",
+      "final_risk_score": 0.6571137990488156,
+      "risk_category": "HIGH"
+    },
+    {
+      "session_id": "5b6769c4-6f61-4c71-8fa8-fc483919b936",
+      "user": "AVM0947",
+      "final_risk_score": 0.656994700935492,
+      "risk_category": "HIGH"
+    },
+    {
+      "session_id": "39c5127c-9c66-4021-81c1-e64131cc6c9e",
+      "user": "AVM0947",
+      "final_risk_score": 0.6566084710476312,
+      "risk_category": "HIGH"
+    },
+    {
+      "session_id": "25db2a97-fc80-489b-8674-0cea916c9bb4",
+      "user": "AVM0947",
+      "final_risk_score": 0.6564439459691985,
+      "risk_category": "HIGH"
+    },
+    {
+      "session_id": "c1d8c09c-7f55-4148-82e8-ea1b2f85d87c",
+      "user": "AVM0947",
+      "final_risk_score": 0.6562959230472065,
+      "risk_category": "HIGH"
+    },
+    {
+      "session_id": "3f728405-6ed4-4f20-a87f-98c97f57a357",
+      "user": "AVM0947",
+      "final_risk_score": 0.6557370250639829,
+      "risk_category": "HIGH"
+    },
+    {
+      "session_id": "176e0402-e5c2-441c-8c7d-4c4196c5b13b",
+      "user": "AVM0947",
+      "final_risk_score": 0.6554702398908667,
+      "risk_category": "HIGH"
+    }
+  ]
+}

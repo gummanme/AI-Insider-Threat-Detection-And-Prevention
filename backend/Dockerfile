@@ -15,10 +15,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
+# Optional extra CA certificates (e.g. the root of an antivirus/corporate TLS-inspection proxy
+# that re-signs https traffic). Drop *.crt files into backend/certs/ (see the README there).
+# Without them the build behaves exactly as before; TLS verification is never disabled.
+COPY backend/certs/ /usr/local/share/ca-certificates/extra/
+RUN if ls /usr/local/share/ca-certificates/extra/*.crt >/dev/null 2>&1; then         apt-get update && apt-get install -y --no-install-recommends ca-certificates         && update-ca-certificates && rm -rf /var/lib/apt/lists/*;     fi
+ENV PIP_CERT=/etc/ssl/certs/ca-certificates.crt
+
 # Install dependencies (copy requirements first for layer caching)
-COPY requirements.txt .
-RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r requirements.txt
+COPY backend/requirements.txt ./requirements.txt
+RUN pip install --no-cache-dir --timeout 120 --retries 10 -r requirements.txt
 
 # =============================================================================
 # Stage 2: Runtime — lean production image
@@ -42,7 +48,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY --from=builder /opt/venv /opt/venv
 
 # Copy application source
-COPY . .
+COPY backend ./backend
 
 # Create non-root user for security hardening
 RUN addgroup --system appgroup && adduser --system --ingroup appgroup appuser

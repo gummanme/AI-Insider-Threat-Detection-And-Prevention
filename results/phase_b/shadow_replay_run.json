@@ -1,0 +1,12 @@
+{
+  "received": 171043,
+  "stored": 171043,
+  "duplicates": 0,
+  "would_alert": 3605,
+  "score_ms": 14733.66000000001,
+  "http_ms": 66165.31469995971,
+  "batches": 86,
+  "wall_seconds": 69.5,
+  "model_version": "if_nopsych-v1",
+  "sessions_per_second": 2461.1
+}

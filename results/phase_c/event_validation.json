@@ -1,0 +1,39 @@
+{
+  "model_version": "if_nopsych-v1",
+  "offline_sessions": 171043,
+  "online_sessions": 171043,
+  "matched": 171043,
+  "only_offline": 0,
+  "only_online": 0,
+  "score_max_abs_diff": 0.0,
+  "risk_max_abs_diff": 0.0,
+  "would_alert_disagreements": 0,
+  "tier_disagreements": 0,
+  "online_would_alert": 3605,
+  "isolation": {
+    "after": {
+      "soc_alerts": "86",
+      "enforcement_actions": "400",
+      "user_restrictions": "226",
+      "audit_log": "1449",
+      "access_events": "228",
+      "authz_decisions": "319",
+      "users": "4",
+      "org_users_risk_sum": "5155.13",
+      "audit_md5": "7d168bdf0324eab3ac5c444c38f7b8a6",
+      "risk_keys": "59",
+      "risk_fingerprint": "212f4810cdbe8392"
+    },
+    "all_unchanged": false,
+    "changed": {
+      "audit_log": [
+        "1447",
+        "1449"
+      ],
+      "audit_md5": [
+        "488c46c7b9a7c7c095f6a590363c9cd3",
+        "7d168bdf0324eab3ac5c444c38f7b8a6"
+      ]
+    }
+  }
+}

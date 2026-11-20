@@ -1,0 +1,380 @@
+"""SOC dashboard API. Mounted at /api/v1/soc. Every route needs a SOC login."""
+from __future__ import annotations
+
+import asyncio
+import hashlib
+from typing import Any
+
+import structlog
+from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+
+from backend.app.application.iam.iam_auth import Unauthorized
+from backend.app.application.iam.serializers import action_dict, alert_dict, event_dict
+from backend.app.application.iam.stats import compute_stats
+from backend.app.domain.iam.clock import iso
+from backend.app.domain.iam.entities import IngestAlert, NotFound, Operator
+from backend.app.domain.iam.enums import ActionType, ApprovalStatus
+from backend.app.infrastructure.iam.db_models import (
+    AccessEvent, ActionApproval, AuditLogEntry, EnforcementAction, FalsePositiveFeedback, SocAlert,
+)
+from backend.app.infrastructure.iam.runtime import IamRuntime
+from backend.app.presentation.api.v1.iam.deps import (
+    admin, analyst, get_runtime, lead, service_or_operator,
+)
+
+logger = structlog.get_logger("app.iam.soc")
+router = APIRouter(prefix="/soc", tags=["SOC"])
+
+
+class LoginBody(BaseModel):
+    username: str
+    password: str
+
+
+class RefreshBody(BaseModel):
+    refresh_token: str
+
+
+class DemoLoginBody(BaseModel):
+    role: str = "soc_lead"
+
+
+class ActionBody(BaseModel):
+    alert_id: int | None = None
+    user_id: str | None = None
+    device_id: str | None = None
+    note: str = ""
+
+
+class FalsePositiveBody(BaseModel):
+    alert_id: int
+    note: str = ""
+    undo_actions: bool = True
+
+
+class NoteBody(BaseModel):
+    note: str = ""
+
+
+class PolicyBody(BaseModel):
+    yaml: str = Field(..., min_length=10)
+
+
+# ------------------------------------------------------------------------ auth
+@router.post("/auth/login")
+async def soc_login(body: LoginBody, rt: IamRuntime = Depends(get_runtime)):
+    async with rt.container.write() as s:
+        return await rt.soc_auth.login(s, body.username, body.password)
+
+
+@router.get("/auth/config")
+async def soc_auth_config(rt: IamRuntime = Depends(get_runtime)):
+    """Public: tells the console whether one-click demo sign-in is enabled."""
+    return {"demo_login": bool(rt.container.settings.SOC_DEMO_AUTOLOGIN),
+            "roles": ["soc_analyst", "soc_lead", "admin"] if rt.container.settings.SOC_DEMO_AUTOLOGIN else []}
+
+
+@router.post("/auth/demo-login")
+async def soc_demo_login(body: DemoLoginBody, rt: IamRuntime = Depends(get_runtime)):
+    """Sign in as a seeded demo operator without a password. 404 unless SOC_DEMO_AUTOLOGIN=true."""
+    if not rt.container.settings.SOC_DEMO_AUTOLOGIN:
+        raise HTTPException(404)
+    async with rt.container.write() as s:
+        return await rt.soc_auth.demo_login(s, body.role)
+
+
+@router.post("/auth/refresh")
+async def soc_refresh(body: RefreshBody, rt: IamRuntime = Depends(get_runtime)):
+    async with rt.container.read() as s:
+        return await rt.soc_auth.refresh(s, body.refresh_token)
+
+
+@router.get("/auth/me")
+async def soc_me(op: Operator = Depends(analyst)):
+    return {"username": op.username, "role": op.role.value, "org_user_id": op.org_user_id}
+
+
+# ---------------------------------------------------------------------- ingestion
+@router.post("/ingest/alert")
+async def ingest_alert(payload: IngestAlert, caller: str = Depends(service_or_operator),
+                       rt: IamRuntime = Depends(get_runtime)):
+    """Receives detection-model output; stores it, runs the policy engine, pushes to the dashboard."""
+    async with rt.container.write() as s:
+        return await rt.ingest.ingest(s, payload)
+
+
+# ------------------------------------------------------------------------ alerts
+@router.get("/alerts")
+async def list_alerts(status: str = "", severity: str = "", q: str = "", user: str = "",
+                      limit: int = Query(100, le=500), offset: int = 0,
+                      op: Operator = Depends(analyst), rt: IamRuntime = Depends(get_runtime)):
+    async with rt.container.read() as s:
+        stmt = select(SocAlert).order_by(SocAlert.ts.desc(), SocAlert.id.desc()).limit(limit).offset(offset)
+        if status:
+            stmt = stmt.where(SocAlert.status == status)
+        if severity:
+            stmt = stmt.where(SocAlert.severity == severity)
+        if user:
+            stmt = stmt.where(SocAlert.user_id == user)
+        if q:
+            stmt = stmt.where(SocAlert.user_id.ilike(f"%{q}%") | SocAlert.threat_type.ilike(f"%{q}%"))
+        return [alert_dict(a) for a in (await s.execute(stmt)).scalars().all()]
+
+
+@router.get("/alerts/{alert_id}")
+async def get_alert(alert_id: int, op: Operator = Depends(analyst), rt: IamRuntime = Depends(get_runtime)):
+    async with rt.container.read() as s:
+        a = await s.get(SocAlert, alert_id)
+        if a is None:
+            raise NotFound(f"Unknown alert {alert_id}")
+        acts = (await s.execute(select(EnforcementAction).where(EnforcementAction.alert_id == alert_id)
+                                .order_by(EnforcementAction.id))).scalars().all()
+        return alert_dict(a, list(acts))
+
+
+# ----------------------------------------------------------------------- actions
+async def _resolve_target(rt: IamRuntime, s, body: ActionBody) -> str:
+    if body.user_id:
+        return body.user_id
+    if body.alert_id:
+        a = await s.get(SocAlert, body.alert_id)
+        if a is None:
+            raise NotFound(f"Unknown alert {body.alert_id}")
+        return a.user_id
+    raise HTTPException(422, "Provide user_id or alert_id")
+
+
+async def _run_action(rt: IamRuntime, op: Operator, ptype: ActionType, body: ActionBody,
+                      params: dict[str, Any] | None = None) -> dict[str, Any]:
+    async with rt.container.write() as s:
+        user_id = await _resolve_target(rt, s, body)
+        p = dict(params or {})
+        if body.device_id:
+            p["device_id"] = body.device_id
+        action = await rt.enforcement.request(s, op, ptype, user_id, alert_id=body.alert_id, params=p, note=body.note)
+        staged = action.status == "pending"
+        return {"action": action_dict(action), "staged": staged,
+                "message": ("Staged for sign-off: " + f"needs {action.required_role}"
+                            + (f" ({action.requires_approvals} approvals)" if action.requires_approvals > 1 else ""))
+                if staged else "Action executed"}
+
+
+@router.post("/actions/terminate-session")
+async def terminate_session(body: ActionBody, op: Operator = Depends(analyst), rt: IamRuntime = Depends(get_runtime)):
+    return await _run_action(rt, op, ActionType.TERMINATE_SESSIONS, body)
+
+
+@router.post("/actions/suspend-account")
+async def suspend_account(body: ActionBody, op: Operator = Depends(analyst), rt: IamRuntime = Depends(get_runtime)):
+    return await _run_action(rt, op, ActionType.SUSPEND_ACCOUNT, body)
+
+
+@router.post("/actions/force-mfa")
+async def force_mfa(body: ActionBody, op: Operator = Depends(analyst), rt: IamRuntime = Depends(get_runtime)):
+    return await _run_action(rt, op, ActionType.FORCE_MFA, body)
+
+
+@router.post("/actions/block-device")
+async def block_device(body: ActionBody, op: Operator = Depends(analyst), rt: IamRuntime = Depends(get_runtime)):
+    return await _run_action(rt, op, ActionType.BLOCK_DEVICE, body)
+
+
+@router.post("/actions/mark-false-positive")
+async def mark_false_positive(body: FalsePositiveBody, op: Operator = Depends(analyst),
+                              rt: IamRuntime = Depends(get_runtime)):
+    async with rt.container.write() as s:
+        return await rt.enforcement.mark_false_positive(s, op, body.alert_id, body.note, body.undo_actions)
+
+
+@router.post("/actions/{action_id}/undo")
+async def undo_action(action_id: int, body: NoteBody | None = None, op: Operator = Depends(analyst),
+                      rt: IamRuntime = Depends(get_runtime)):
+    async with rt.container.write() as s:
+        a = await rt.enforcement.undo(s, op, action_id, body.note if body else "")
+        return {"action": action_dict(a)}
+
+
+@router.post("/actions/{action_id}/approve")
+async def approve_action(action_id: int, op: Operator = Depends(analyst), rt: IamRuntime = Depends(get_runtime)):
+    """Confirm a staged action (e.g. a suspension). Needs the role the action asks for."""
+    async with rt.container.write() as s:
+        a = await rt.enforcement.approve(s, op, action_id)
+        return {"action": action_dict(a), "executed": a.status == "executed"}
+
+
+@router.post("/actions/{action_id}/reject")
+async def reject_action(action_id: int, body: NoteBody | None = None, op: Operator = Depends(analyst),
+                        rt: IamRuntime = Depends(get_runtime)):
+    async with rt.container.write() as s:
+        a = await rt.enforcement.reject(s, op, action_id, body.note if body else "")
+        return {"action": action_dict(a)}
+
+
+@router.get("/actions/log")
+async def action_log(limit: int = Query(100, le=500), offset: int = 0, user: str = "",
+                     op: Operator = Depends(analyst), rt: IamRuntime = Depends(get_runtime)):
+    async with rt.container.read() as s:
+        stmt = select(EnforcementAction, SocAlert).join(SocAlert, SocAlert.id == EnforcementAction.alert_id, isouter=True) \
+            .order_by(EnforcementAction.id.desc()).limit(limit).offset(offset)
+        if user:
+            stmt = stmt.where(EnforcementAction.user_id == user)
+        return [action_dict(a, al) for a, al in (await s.execute(stmt)).all()]
+
+
+@router.get("/actions/pending")
+async def pending_actions(op: Operator = Depends(analyst), rt: IamRuntime = Depends(get_runtime)):
+    """Staged actions with their countdown (`expires_at`)."""
+    async with rt.container.read() as s:
+        stmt = select(EnforcementAction, SocAlert).join(SocAlert, SocAlert.id == EnforcementAction.alert_id, isouter=True) \
+            .where(EnforcementAction.status == "pending").order_by(EnforcementAction.expires_at)
+        out = []
+        for a, al in (await s.execute(stmt)).all():
+            d = action_dict(a, al)
+            d["approvers"] = list((await s.execute(select(ActionApproval.approver).where(
+                ActionApproval.action_id == a.id, ActionApproval.decision == "approve"))).scalars().all())
+            out.append(d)
+        return out
+
+
+# ------------------------------------------------------------------ logins / activity
+@router.get("/logins/pending")
+async def pending_logins(op: Operator = Depends(analyst), rt: IamRuntime = Depends(get_runtime)):
+    async with rt.container.read() as s:
+        rows = (await s.execute(select(AccessEvent).where(AccessEvent.status == ApprovalStatus.PENDING.value)
+                                .order_by(AccessEvent.expires_at))).scalars().all()
+        return [event_dict(e) for e in rows]
+
+
+@router.post("/logins/{event_id}/approve")
+async def approve_login(event_id: int, body: NoteBody | None = None, op: Operator = Depends(analyst),
+                        rt: IamRuntime = Depends(get_runtime)):
+    async with rt.container.write() as s:
+        return event_dict(await rt.approvals.resolve(s, op, event_id, True, body.note if body else ""))
+
+
+@router.post("/logins/{event_id}/deny")
+async def deny_login(event_id: int, body: NoteBody | None = None, op: Operator = Depends(analyst),
+                     rt: IamRuntime = Depends(get_runtime)):
+    async with rt.container.write() as s:
+        return event_dict(await rt.approvals.resolve(s, op, event_id, False, body.note if body else ""))
+
+
+@router.get("/activity")
+async def activity(filter: str = "", q: str = "", limit: int = Query(100, le=500),
+                   op: Operator = Depends(analyst), rt: IamRuntime = Depends(get_runtime)):
+    async with rt.container.read() as s:
+        stmt = select(AccessEvent).order_by(AccessEvent.id.desc()).limit(limit)
+        if filter == "pending":
+            stmt = stmt.where(AccessEvent.status == ApprovalStatus.PENDING.value)
+        elif filter == "flagged":
+            stmt = stmt.where(AccessEvent.flagged.is_(True))
+        if q:
+            stmt = stmt.where(AccessEvent.user_id.ilike(f"%{q}%") | AccessEvent.ip.ilike(f"%{q}%")
+                              | AccessEvent.activity.ilike(f"%{q}%"))
+        return [event_dict(e) for e in (await s.execute(stmt)).scalars().all()]
+
+
+# ------------------------------------------------------------------ stats / audit / policy
+@router.get("/stats")
+async def stats(op: Operator = Depends(analyst), rt: IamRuntime = Depends(get_runtime)):
+    async with rt.container.read() as s:
+        return await compute_stats(s)
+
+
+@router.get("/audit")
+async def audit_log(limit: int = Query(100, le=1000), before_seq: int | None = None, event_type: str = "",
+                    subject: str = "", op: Operator = Depends(lead), rt: IamRuntime = Depends(get_runtime)):
+    async with rt.container.read() as s:
+        stmt = select(AuditLogEntry).order_by(AuditLogEntry.seq.desc()).limit(limit)
+        if before_seq:
+            stmt = stmt.where(AuditLogEntry.seq < before_seq)
+        if event_type:
+            stmt = stmt.where(AuditLogEntry.event_type == event_type)
+        if subject:
+            stmt = stmt.where(AuditLogEntry.subject == subject)
+        return [{"seq": r.seq, "time": iso(r.ts), "actor": r.actor, "actor_type": r.actor_type, "event": r.event_type,
+                 "subject": r.subject, "automatic": r.automatic, "alert_id": r.alert_id, "rule": r.rule,
+                 "detail": r.detail, "hash": r.hash, "prev_hash": r.prev_hash}
+                for r in (await s.execute(stmt)).scalars().all()]
+
+
+@router.get("/audit/verify")
+async def audit_verify(op: Operator = Depends(lead), rt: IamRuntime = Depends(get_runtime)):
+    async with rt.container.read() as s:
+        report = await rt.container.audit.verify_chain(s)
+        return {"ok": report.ok, "entries_checked": report.checked, "first_bad_seq": report.first_bad_seq,
+                "problem": report.problem}
+
+
+@router.get("/policy")
+async def get_policy(op: Operator = Depends(analyst), rt: IamRuntime = Depends(get_runtime)):
+    p = rt.container.policies.response
+    return {"yaml": rt.container.policies.response_yaml(),
+            "summary": {"tiers": [{"name": t.name, "min": t.min_risk, "max": t.max_risk,
+                                   "actions": [a.type.value for a in t.actions]} for t in p.tiers],
+                        "playbooks": list(p.playbooks)}}
+
+
+@router.put("/policy")
+async def put_policy(body: PolicyBody, op: Operator = Depends(admin), rt: IamRuntime = Depends(get_runtime)):
+    """Admin: replace the response policy. Invalid YAML is rejected and the old policy stays active."""
+    store = rt.container.policies
+    old = hashlib.sha256(store.response_yaml().encode()).hexdigest()
+    try:
+        store.replace_response(body.yaml)
+    except Exception as exc:
+        raise HTTPException(422, f"Invalid policy: {exc}") from exc
+    rt.container.apply_policies()
+    async with rt.container.write() as s:
+        await rt.container.audit.append(
+            s, event_type="policy.updated", actor=op.username, actor_type="analyst", automatic=False,
+            detail={"old_sha256": old, "new_sha256": hashlib.sha256(body.yaml.encode()).hexdigest()})
+    return {"ok": True}
+
+
+@router.get("/feedback")
+async def feedback(limit: int = Query(200, le=2000), op: Operator = Depends(lead), rt: IamRuntime = Depends(get_runtime)):
+    """Labelled false-positive examples for retraining."""
+    async with rt.container.read() as s:
+        rows = (await s.execute(select(FalsePositiveFeedback).order_by(FalsePositiveFeedback.id.desc()).limit(limit))).scalars().all()
+        return [{"id": r.id, "alert_id": r.alert_id, "user": r.user_id, "threat_type": r.threat_type, "label": r.label,
+                 "analyst": r.analyst, "note": r.note, "created_at": iso(r.created_at), "features": r.features} for r in rows]
+
+
+# -------------------------------------------------------------------------- live feed
+@router.websocket("/ws")
+async def soc_ws(websocket: WebSocket, token: str = Query(...)):
+    """Pushes alert.new / alert.updated / action.* / login.* events as they happen."""
+    rt: IamRuntime | None = getattr(websocket.app.state, "iam", None)
+    if rt is None:
+        await websocket.close(code=1013)
+        return
+    try:
+        op = rt.soc_auth.operator_from_token(token)
+    except Unauthorized:
+        await websocket.close(code=4401)
+        return
+    await websocket.accept()
+    async with rt.container.read() as s:
+        await websocket.send_json({"type": "hello", "data": {"operator": op.username, "role": op.role.value,
+                                                             "stats": await compute_stats(s)}})
+
+    async def pump() -> None:
+        async for event in rt.container.bus.subscribe():
+            if event:
+                await websocket.send_json(event)
+
+    task = asyncio.create_task(pump())
+    try:
+        while True:
+            msg = await websocket.receive_text()
+            if msg == "ping":
+                await websocket.send_json({"type": "pong", "data": {}})
+    except WebSocketDisconnect:
+        pass
+    except Exception as exc:  # pragma: no cover - network noise
+        logger.info("ws closed", error=str(exc))
+    finally:
+        task.cancel()

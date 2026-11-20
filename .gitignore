@@ -43,6 +43,7 @@ htmlcov/
 
 # --- Alembic ---
 backend/alembic/versions/*.py
+!backend/alembic/versions/0001_initial_auth_schema.py
 
 # --- IDEs ---
 .idea/
@@ -62,3 +63,30 @@ frontend/.cache/
 
 # --- OS ---
 Thumbs.db
+
+# --- IAM layer: local dev artefacts ---
+.venv-iam/
+iam_dev*.db
+*.db
+
+# machine-specific TLS-inspection CAs for image builds
+backend/certs/*.crt
+
+# analysis exports (regenerable, large)
+datasets/iam/export/
+
+# --- Phase D0 (2026-11-20) ---
+# Alembic migrations ARE source: the IAM/detection/incident/risk-history schema lives in 0002-0006.
+!backend/alembic/versions/0002_iam_prevention_schema.py
+!backend/alembic/versions/0003_identity_login_history.py
+!backend/alembic/versions/0004_detection_shadow.py
+!backend/alembic/versions/0005_incidents.py
+!backend/alembic/versions/0006_risk_history.py
+# Data and large regenerable outputs (CERT data is licensed and ~1 GB; scores/labels are rebuilt by eval/*.py)
+datasets/
+results/scores/
+results/labels/*.parquet
+# Packaged copies of files already in the repository
+AI_ITDPS_Research_Evidence/
+AI_ITDPS_Overleaf/
+*.zip

@@ -3,6 +3,7 @@ uvicorn[standard]>=0.28.0
 pydantic>=2.6.0
 pydantic-settings>=2.2.0
 sqlalchemy>=2.0.28
+greenlet>=3.0.0
 asyncpg>=0.29.0
 python-dotenv>=1.0.1
 structlog>=24.1.0
@@ -13,3 +14,13 @@ alembic>=1.13.0
 bcrypt>=4.1.0
 pyjwt>=2.8.0
 email-validator>=2.0.0
+pandas>=2.2.0
+pyarrow>=15.0.0
+
+# --- IAM / automated prevention layer ---
+redis>=5.0.0
+pyotp>=2.9.0
+pyyaml>=6.0.1
+# tests / local no-Docker mode
+aiosqlite>=0.19.0
+fakeredis>=2.20.0

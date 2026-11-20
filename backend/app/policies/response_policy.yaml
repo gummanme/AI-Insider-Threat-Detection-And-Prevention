@@ -1,0 +1,92 @@
+# Risk -> automated response policy.
+# Edited through PUT /api/v1/soc/policy (admin) or by hand; reloaded without restart.
+version: 1
+
+risk:
+  half_life_hours: 24      # rolling per-user risk decays by half every N hours
+  carry_over: 0.25         # share of the lower score added on top of the higher one
+
+# Tiers are chosen by the user's rolling risk score (0-100). min is inclusive, max exclusive.
+# cumulative=true means a user at 90 also receives the actions of lower tiers (they are idempotent).
+cumulative: true
+tiers:
+  - name: log_only
+    min_risk: 0
+    max_risk: 40
+    actions: []
+  - name: monitor
+    min_risk: 40
+    max_risk: 70
+    actions:
+      - {type: monitor}                       # step-up MFA on the next sensitive action
+  - name: restrict
+    min_risk: 70
+    max_risk: 85
+    actions:
+      - {type: restrict_resources, params: {groups: [sensitive]}}
+      - {type: block_category, params: {category: removable_media}}
+      - {type: block_category, params: {category: cloud_upload}}
+      - {type: notify_analyst}
+  - name: terminate
+    min_risk: 85
+    max_risk: 95
+    actions:
+      - {type: terminate_sessions}
+      - {type: force_mfa}
+  - name: suspend
+    min_risk: 95
+    max_risk: 101
+    actions:
+      - {type: suspend_account, confirm: true}   # never automatic: staged for analyst confirmation
+
+# A severity can pull in a tier's own actions regardless of the numeric score.
+severity_overrides:
+  critical: suspend
+
+# Per-threat playbooks, layered on top of the tier actions.
+playbooks:
+  "Bulk file download before resignation":
+    actions:
+      - {type: block_category, params: {category: download}}
+      - {type: block_category, params: {category: share}}
+      - {type: block_category, params: {category: removable_media}}
+  "Unusual data upload to personal cloud":
+    actions:
+      - {type: block_category, params: {category: cloud_upload}}
+      - {type: terminate_sessions}
+  "Privilege escalation attempt":
+    actions:
+      - {type: revoke_elevated}
+      - {type: terminate_sessions, params: {scope: all}}
+  "After-hours database access":
+    actions:
+      - {type: time_deny, params: {resource_group: it.database, allow_hours: baseline}}
+      - {type: monitor}
+  "Repeated failed access to restricted share":
+    actions:
+      - {type: monitor}
+    escalate:                  # lock the account after N MORE alerts of this type
+      window_minutes: 120
+      lock_after_additional: 3
+      action: {type: lock_account, params: {minutes: 30}}
+  "Disabled endpoint agent":
+    actions:
+      - {type: block_device}
+      - {type: hold_device_logins}
+
+safeguards:
+  # Automatic disruptive actions (terminate / suspend / lock / block device) are capped.
+  # Past the cap they are staged for an analyst instead of executed, so a misfiring model
+  # cannot lock out the organisation.
+  rate_limit:
+    window_seconds: 60
+    max_auto_disruptive: 10
+  suspension_confirm_ttl_seconds: 900
+  # Accounts that always need TWO distinct human approvers for any enforcement action.
+  two_person:
+    privileged_job_roles: [President, VicePresident, Director, ChiefEngineer, ITAdmin]
+  # Minimum SOC role needed per action. Critical alerts always need soc_lead.
+  required_role:
+    suspend_account: soc_lead
+    default: soc_analyst
+  critical_requires: soc_lead

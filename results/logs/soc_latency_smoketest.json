@@ -1,0 +1,85 @@
+{
+  "api": "http://localhost:8000",
+  "run_at": "2026-11-17T16:46:28.932814+00:00",
+  "machine": "Windows-11-10.0.26300-SP0",
+  "deployment": "docker compose (backend, PostgreSQL, Redis) on the same laptop; mock enforcement adapter",
+  "employees": 2,
+  "completed": 2,
+  "revoked_at_first_check": 2,
+  "denied_after_alert": 2,
+  "allowed_before_alert": 2,
+  "ingest_ms": {
+    "n": 2,
+    "median": 120.21730002015829,
+    "mean": 120.21730002015829,
+    "p95": 140.27353003039025,
+    "min": 97.93260000878945,
+    "max": 142.50200003152713,
+    "std": 31.51532498949368
+  },
+  "revoke_check_ms": {
+    "n": 2,
+    "median": 14.484999992419034,
+    "mean": 14.484999992419034,
+    "p95": 14.55834997468628,
+    "min": 14.403500012122095,
+    "max": 14.566499972715974,
+    "std": 0.11525837746907203
+  },
+  "login_decision_ms": {
+    "n": 2,
+    "median": 60.73890000698157,
+    "mean": 60.73890000698157,
+    "p95": 78.01071000576485,
+    "min": 41.548000008333474,
+    "max": 79.92980000562966,
+    "std": 27.140031052233944
+  },
+  "authz_decision_ms": {
+    "n": 2,
+    "median": 58.384150004712865,
+    "mean": 58.384150004712865,
+    "p95": 69.08393499033991,
+    "min": 46.49550002068281,
+    "max": 70.27279998874292,
+    "std": 16.81309004572198
+  },
+  "runs": [
+    {
+      "user": "AAE0190",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 97.93260000878945,
+      "revoke_check_ms": 14.566499972715974,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    },
+    {
+      "user": "AAF0535",
+      "http": 200,
+      "tier": "terminate",
+      "executed": [
+        "block_category",
+        "force_mfa",
+        "monitor",
+        "notify_analyst",
+        "restrict_resources",
+        "terminate_sessions"
+      ],
+      "ingest_ms": 142.50200003152713,
+      "revoke_check_ms": 14.403500012122095,
+      "revoked": true,
+      "allowed_before": true,
+      "denied_after": true
+    }
+  ]
+}

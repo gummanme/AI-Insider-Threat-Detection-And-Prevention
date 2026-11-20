@@ -1,0 +1,13 @@
+.git
+.pytest_cache
+**/__pycache__
+**/.venv
+**/node_modules
+datasets
+models
+notebooks
+reports
+frontend
+*.ipynb
+.venv-iam
+*.db

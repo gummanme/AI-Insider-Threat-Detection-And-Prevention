@@ -1,0 +1,21 @@
+\begin{table}[!t]
+\centering
+\caption{Training and scoring time on the time-ordered split (mean\,$\pm$\,std over five seeds; scoring covers all test sessions or, for the GNN, all test-week graphs).}
+\label{tab:runtime}
+\footnotesize
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Detector & Training (s) & Scoring (s) \\
+\midrule
+CNN-AE & 25.1\,$\pm$\,1.2 & 6.25 \\
+Dense AE & 7.4\,$\pm$\,0.2 & 0.03 \\
+GNN (weekly graphs) & 130.7\,$\pm$\,21.2 & 0.27 \\
+GNN (no psych.) & 130.1\,$\pm$\,0.6 & 0.24 \\
+Isolation Forest & 5.4\,$\pm$\,0.5 & 2.29 \\
+IF (no psych.) & 3.6\,$\pm$\,0.1 & 1.60 \\
+LOF & 2.8\,$\pm$\,0.2 & 9.81 \\
+LSTM-AE & 705.8\,$\pm$\,32.0 & 35.81 \\
+One-Class SVM & 0.3\,$\pm$\,0.0 & 5.99 \\
+\bottomrule
+\end{tabular}
+\end{table}

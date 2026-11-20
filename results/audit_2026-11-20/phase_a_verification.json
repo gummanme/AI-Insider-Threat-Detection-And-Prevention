@@ -1,0 +1,80 @@
+{
+  "legacy self-registration refused": {
+    "pass": true,
+    "http": 403
+  },
+  "auth config reports registration off": {
+    "pass": true
+  },
+  "password-less SOC sign-in disabled": {
+    "pass": true,
+    "http": 404
+  },
+  "SOC console no longer offers demo sign-in": {
+    "pass": true
+  },
+  "old default service key no longer grants password-less login": {
+    "pass": true,
+    "http": 401
+  },
+  "dev TOTP endpoint disabled (even with the real key)": {
+    "pass": true,
+    "http": 404
+  },
+  "old published employee password rejected": {
+    "pass": true,
+    "http": 401
+  },
+  "employee login: 5 x 401 then 429": {
+    "pass": true,
+    "codes": [
+      401,
+      401,
+      401,
+      401,
+      401,
+      429
+    ]
+  },
+  "correct password also refused while throttled": {
+    "pass": true,
+    "http": 429
+  },
+  "SOC login: 5 x 401 then 429": {
+    "pass": true,
+    "codes": [
+      401,
+      401,
+      401,
+      401,
+      401,
+      429
+    ]
+  },
+  "legacy login: 5 x 401 then 429": {
+    "pass": true,
+    "codes": [
+      401,
+      401,
+      401,
+      401,
+      401,
+      429
+    ]
+  },
+  "SOC lead signs in with the rotated password": {
+    "pass": true,
+    "http": 200
+  },
+  "SOC API works for the lead": {
+    "pass": true
+  },
+  "audit chain still verifies": {
+    "pass": true,
+    "entries": 1444
+  },
+  "employee signs in with the rotated password": {
+    "pass": true,
+    "status": "mfa_required"
+  }
+}

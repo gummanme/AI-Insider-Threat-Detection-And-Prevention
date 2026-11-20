@@ -1,0 +1,444 @@
+% =====================================================================================
+% References for the AI-ITDPS manuscript.
+% Every entry is a real publication. Details were written from the authors' knowledge
+% without online access during drafting; entries with a doi field were checked against Crossref
+% or the publisher on 2026-11-17. See paper/VERIFY_AND_GAPS.md for the remaining checks.
+% =====================================================================================
+
+% ---------------------------------------------------------------- data set
+@misc{lindauer2020cert,
+  author       = {Lindauer, Brian},
+  title        = {Insider Threat Test Dataset},
+  howpublished = {Carnegie Mellon University, Software Engineering Institute},
+  year         = {2020},
+  doi          = {10.1184/R1/12841247.v1}
+}
+@inproceedings{glasser2013bridging,
+  author    = {Glasser, Joshua and Lindauer, Brian},
+  title     = {Bridging the Gap: A Pragmatic Approach to Generating Insider Threat Data},
+  booktitle = {Proc. IEEE Security and Privacy Workshops (SPW)},
+  year      = {2013},
+  pages     = {98--104},
+  doi       = {10.1109/SPW.2013.37}
+}
+
+% ---------------------------------------------------------------- insider threat surveys and CERT ML
+@article{homoliak2019insight,
+  author  = {Homoliak, Ivan and Toffalini, Flavio and Guarnizo, Juan and Elovici, Yuval and Ochoa, Mart{\'\i}n},
+  title   = {Insight Into Insiders and {IT}: A Survey of Insider Threat Taxonomies, Analysis, Modeling, and Countermeasures},
+  journal = {ACM Computing Surveys},
+  volume  = {52},
+  number  = {2},
+  year    = {2019},
+  doi       = {10.1145/3303771},
+  pages     = {1--40}
+}
+@article{yuan2021deep,
+  author  = {Yuan, Shuhan and Wu, Xintao},
+  title   = {Deep Learning for Insider Threat Detection: Review, Challenges and Opportunities},
+  journal = {Computers \& Security},
+  volume  = {104},
+  year    = {2021},
+  doi       = {10.1016/j.cose.2021.102221},
+  pages     = {102221}
+}
+@article{le2020granularity,
+  author  = {Le, Duc C. and Zincir-Heywood, Nur and Heywood, Malcolm I.},
+  title   = {Analyzing Data Granularity Levels for Insider Threat Detection Using Machine Learning},
+  journal = {IEEE Transactions on Network and Service Management},
+  volume  = {17},
+  number  = {1},
+  pages   = {30--44},
+  year    = {2020},
+  doi       = {10.1109/TNSM.2020.2967721}
+}
+@article{le2021ensemble,
+  author  = {Le, Duc C. and Zincir-Heywood, Nur},
+  title   = {Anomaly Detection for Insider Threats Using Unsupervised Ensembles},
+  journal = {IEEE Transactions on Network and Service Management},
+  volume  = {18},
+  number  = {2},
+  pages   = {1152--1164},
+  year    = {2021},
+  doi       = {10.1109/TNSM.2021.3071928}
+}
+@inproceedings{tuor2017deep,
+  author    = {Tuor, Aaron and Kaplan, Samuel and Hutchinson, Brian and Nichols, Nicole and Robinson, Sean},
+  title     = {Deep Learning for Unsupervised Insider Threat Detection in Structured Cybersecurity Data Streams},
+  booktitle = {Proc. AAAI Workshop on Artificial Intelligence for Cyber Security},
+  note      = {arXiv:1710.00811},
+  year      = {2017}
+}
+@inproceedings{eldardiry2013multidomain,
+  author    = {Eldardiry, Hoda and Bart, Evgeniy and Liu, Juan and Hanley, John and Price, Bob and Brdiczka, Oliver},
+  title     = {Multi-Domain Information Fusion for Insider Threat Detection},
+  booktitle = {Proc. IEEE Security and Privacy Workshops (SPW)},
+  year      = {2013},
+  pages     = {45--51},
+  doi       = {10.1109/SPW.2013.14}
+}
+@inproceedings{rashid2016hmm,
+  author    = {Rashid, Tabish and Agrafiotis, Ioannis and Nurse, Jason R. C.},
+  title     = {A New Take on Detecting Insider Threats: Exploring the Use of Hidden {M}arkov Models},
+  booktitle = {Proc. 8th ACM CCS Int. Workshop on Managing Insider Security Threats (MIST)},
+  year      = {2016},
+  pages     = {47--56}
+}
+@inproceedings{liu2019log2vec,
+  author    = {Liu, Fucheng and Wen, Yu and Zhang, Dongxue and Jiang, Xihe and Xing, Xinyu and Meng, Dan},
+  title     = {{Log2vec}: A Heterogeneous Graph Embedding Based Approach for Detecting Cyber Threats within Enterprise},
+  booktitle = {Proc. ACM SIGSAC Conf. Computer and Communications Security (CCS)},
+  year      = {2019},
+  pages     = {1777--1794},
+  doi       = {10.1145/3319535.3363224}
+}
+@inproceedings{jiang2019gcn,
+  author    = {Jiang, Jianguo and Chen, Jiuming and Gu, Tianbo and Choo, Kim-Kwang Raymond and Liu, Chao and Yu, Min and Huang, Weiqing and Mohapatra, Prasant},
+  title     = {Anomaly Detection with Graph Convolutional Networks for Insider Threat and Fraud Detection},
+  booktitle = {Proc. IEEE Military Communications Conf. (MILCOM)},
+  year      = {2019}
+}
+
+% ---------------------------------------------------------------- anomaly detection
+@article{chandola2009anomaly,
+  author  = {Chandola, Varun and Banerjee, Arindam and Kumar, Vipin},
+  title   = {Anomaly Detection: A Survey},
+  journal = {ACM Computing Surveys},
+  volume  = {41},
+  number  = {3},
+  year    = {2009},
+  doi       = {10.1145/1541880.1541882},
+  pages     = {1--58}
+}
+@article{pang2021deep,
+  author  = {Pang, Guansong and Shen, Chunhua and Cao, Longbing and van den Hengel, Anton},
+  title   = {Deep Learning for Anomaly Detection: A Review},
+  journal = {ACM Computing Surveys},
+  volume  = {54},
+  number  = {2},
+  year    = {2021},
+  doi       = {10.1145/3439950},
+  pages     = {1--38}
+}
+@article{ruff2021unifying,
+  author  = {Ruff, Lukas and Kauffmann, Jacob R. and Vandermeulen, Robert A. and Montavon, Gr{\'e}goire and Samek, Wojciech and Kloft, Marius and Dietterich, Thomas G. and M{\"u}ller, Klaus-Robert},
+  title   = {A Unifying Review of Deep and Shallow Anomaly Detection},
+  journal = {Proceedings of the IEEE},
+  volume  = {109},
+  number  = {5},
+  pages   = {756--795},
+  year    = {2021},
+  doi       = {10.1109/JPROC.2021.3052449}
+}
+@inproceedings{liu2008isolation,
+  author    = {Liu, Fei Tony and Ting, Kai Ming and Zhou, Zhi-Hua},
+  title     = {Isolation Forest},
+  booktitle = {Proc. IEEE Int. Conf. Data Mining (ICDM)},
+  year      = {2008},
+  pages     = {413--422},
+  doi       = {10.1109/ICDM.2008.17}
+}
+@article{liu2012isolation,
+  author  = {Liu, Fei Tony and Ting, Kai Ming and Zhou, Zhi-Hua},
+  title   = {Isolation-Based Anomaly Detection},
+  journal = {ACM Transactions on Knowledge Discovery from Data},
+  volume  = {6},
+  number  = {1},
+  year    = {2012},
+  doi       = {10.1145/2133360.2133363},
+  pages     = {1--39}
+}
+@inproceedings{breunig2000lof,
+  author    = {Breunig, Markus M. and Kriegel, Hans-Peter and Ng, Raymond T. and Sander, J{\"o}rg},
+  title     = {{LOF}: Identifying Density-Based Local Outliers},
+  booktitle = {Proc. ACM SIGMOD Int. Conf. Management of Data},
+  year      = {2000},
+  pages     = {93--104},
+  doi       = {10.1145/342009.335388}
+}
+@article{scholkopf2001ocsvm,
+  author  = {Sch{\"o}lkopf, Bernhard and Platt, John C. and Shawe-Taylor, John and Smola, Alex J. and Williamson, Robert C.},
+  title   = {Estimating the Support of a High-Dimensional Distribution},
+  journal = {Neural Computation},
+  volume  = {13},
+  number  = {7},
+  pages   = {1443--1471},
+  year    = {2001},
+  doi       = {10.1162/089976601750264965}
+}
+@article{goldstein2016comparative,
+  author  = {Goldstein, Markus and Uchida, Seiichi},
+  title   = {A Comparative Evaluation of Unsupervised Anomaly Detection Algorithms for Multivariate Data},
+  journal = {PLoS ONE},
+  volume  = {11},
+  number  = {4},
+  year    = {2016},
+  doi       = {10.1371/journal.pone.0152173},
+  pages     = {e0152173}
+}
+
+% ---------------------------------------------------------------- sequence models
+@article{hochreiter1997lstm,
+  author  = {Hochreiter, Sepp and Schmidhuber, J{\"u}rgen},
+  title   = {Long Short-Term Memory},
+  journal = {Neural Computation},
+  volume  = {9},
+  number  = {8},
+  pages   = {1735--1780},
+  year    = {1997},
+  doi       = {10.1162/neco.1997.9.8.1735}
+}
+@inproceedings{du2017deeplog,
+  author    = {Du, Min and Li, Feifei and Zheng, Guineng and Srikumar, Vivek},
+  title     = {{DeepLog}: Anomaly Detection and Diagnosis from System Logs through Deep Learning},
+  booktitle = {Proc. ACM SIGSAC Conf. Computer and Communications Security (CCS)},
+  year      = {2017},
+  pages     = {1285--1298},
+  doi       = {10.1145/3133956.3134015}
+}
+@misc{malhotra2016lstmencdec,
+  author       = {Malhotra, Pankaj and Ramakrishnan, Anusha and Anand, Gaurangi and Vig, Lovekesh and Agarwal, Puneet and Shroff, Gautam},
+  title        = {{LSTM}-Based Encoder-Decoder for Multi-Sensor Anomaly Detection},
+  howpublished = {ICML Anomaly Detection Workshop; arXiv:1607.00148},
+  year         = {2016}
+}
+
+% ---------------------------------------------------------------- graph learning
+@inproceedings{kipf2017gcn,
+  author    = {Kipf, Thomas N. and Welling, Max},
+  title     = {Semi-Supervised Classification with Graph Convolutional Networks},
+  booktitle = {Proc. Int. Conf. Learning Representations (ICLR)},
+  year      = {2017}
+}
+@misc{kipf2016vgae,
+  author       = {Kipf, Thomas N. and Welling, Max},
+  title        = {Variational Graph Auto-Encoders},
+  howpublished = {NIPS Workshop on Bayesian Deep Learning; arXiv:1611.07308},
+  year         = {2016}
+}
+@inproceedings{hamilton2017inductive,
+  author    = {Hamilton, William L. and Ying, Rex and Leskovec, Jure},
+  title     = {Inductive Representation Learning on Large Graphs},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  volume    = {30},
+  year      = {2017}
+}
+@inproceedings{ding2019dominant,
+  author    = {Ding, Kaize and Li, Jundong and Bhanushali, Rohit and Liu, Huan},
+  title     = {Deep Anomaly Detection on Attributed Networks},
+  booktitle = {Proc. SIAM Int. Conf. Data Mining (SDM)},
+  year      = {2019},
+  pages     = {594--602},
+  doi       = {10.1137/1.9781611975673.67}
+}
+@article{akoglu2015graph,
+  author  = {Akoglu, Leman and Tong, Hanghang and Koutra, Danai},
+  title   = {Graph Based Anomaly Detection and Description: A Survey},
+  journal = {Data Mining and Knowledge Discovery},
+  volume  = {29},
+  number  = {3},
+  pages   = {626--688},
+  year    = {2015},
+  doi       = {10.1007/s10618-014-0365-y}
+}
+@article{ma2023graphad,
+  author  = {Ma, Xiaoxiao and Wu, Jia and Xue, Shan and Yang, Jian and Zhou, Chuan and Sheng, Quan Z. and Xiong, Hui and Akoglu, Leman},
+  title   = {A Comprehensive Survey on Graph Anomaly Detection With Deep Learning},
+  journal = {IEEE Transactions on Knowledge and Data Engineering},
+  volume  = {35},
+  number  = {12},
+  pages   = {12012--12038},
+  year    = {2023},
+  doi       = {10.1109/TKDE.2021.3118815}
+}
+
+% ---------------------------------------------------------------- explainability and retrieval
+@inproceedings{lundberg2017shap,
+  author    = {Lundberg, Scott M. and Lee, Su-In},
+  title     = {A Unified Approach to Interpreting Model Predictions},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  volume    = {30},
+  year      = {2017}
+}
+@inproceedings{ribeiro2016lime,
+  author    = {Ribeiro, Marco Tulio and Singh, Sameer and Guestrin, Carlos},
+  title     = {``{W}hy Should {I} Trust You?'': Explaining the Predictions of Any Classifier},
+  booktitle = {Proc. ACM SIGKDD Int. Conf. Knowledge Discovery and Data Mining},
+  year      = {2016},
+  pages     = {1135--1144}
+}
+@misc{doshivelez2017rigorous,
+  author       = {Doshi-Velez, Finale and Kim, Been},
+  title        = {Towards a Rigorous Science of Interpretable Machine Learning},
+  howpublished = {arXiv:1702.08608},
+  year         = {2017}
+}
+@inproceedings{lewis2020rag,
+  author    = {Lewis, Patrick and Perez, Ethan and Piktus, Aleksandra and Petroni, Fabio and Karpukhin, Vladimir and Goyal, Naman and K{\"u}ttler, Heinrich and Lewis, Mike and Yih, Wen-tau and Rockt{\"a}schel, Tim and Riedel, Sebastian and Kiela, Douwe},
+  title     = {Retrieval-Augmented Generation for Knowledge-Intensive {NLP} Tasks},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  volume    = {33},
+  year      = {2020}
+}
+@misc{edge2024graphrag,
+  author       = {Edge, Darren and Trinh, Ha and Cheng, Newman and Bradley, Joshua and Chao, Alex and Mody, Apurva and Truitt, Steven and Larson, Jonathan},
+  title        = {From Local to Global: A Graph {RAG} Approach to Query-Focused Summarization},
+  howpublished = {arXiv:2404.16130},
+  year         = {2024}
+}
+
+% ---------------------------------------------------------------- access control, authentication, zero trust
+@article{sandhu1996rbac,
+  author  = {Sandhu, Ravi S. and Coyne, Edward J. and Feinstein, Hal L. and Youman, Charles E.},
+  title   = {Role-Based Access Control Models},
+  journal = {Computer},
+  volume  = {29},
+  number  = {2},
+  pages   = {38--47},
+  year    = {1996},
+  doi       = {10.1109/2.485845}
+}
+@techreport{hu2014abac,
+  author      = {Hu, Vincent C. and Ferraiolo, David and Kuhn, Rick and Schnitzer, Adam and Sandlin, Kenneth and Miller, Robert and Scarfone, Karen},
+  title       = {Guide to Attribute Based Access Control ({ABAC}) Definition and Considerations},
+  institution = {National Institute of Standards and Technology},
+  number      = {NIST SP 800-162},
+  year        = {2014},
+  doi       = {10.6028/NIST.SP.800-162}
+}
+@techreport{rose2020zta,
+  author      = {Rose, Scott and Borchert, Oliver and Mitchell, Stu and Connelly, Sean},
+  title       = {Zero Trust Architecture},
+  institution = {National Institute of Standards and Technology},
+  number      = {NIST SP 800-207},
+  year        = {2020},
+  doi       = {10.6028/NIST.SP.800-207}
+}
+@techreport{grassi2017sp80063b,
+  author      = {Grassi, Paul A. and others},
+  title       = {Digital Identity Guidelines: Authentication and Lifecycle Management},
+  institution = {National Institute of Standards and Technology},
+  number      = {NIST SP 800-63B},
+  year        = {2017},
+  doi       = {10.6028/NIST.SP.800-63b}
+}
+@techreport{rfc6238,
+  author      = {M'Raihi, David and Machani, Salah and Pei, Mingliang and Rydell, Johan},
+  title       = {{TOTP}: Time-Based One-Time Password Algorithm},
+  institution = {Internet Engineering Task Force},
+  type        = {RFC},
+  number      = {6238},
+  year        = {2011},
+  doi       = {10.17487/RFC6238}
+}
+@techreport{rfc7519,
+  author      = {Jones, Michael B. and Bradley, John and Sakimura, Nat},
+  title       = {{JSON} Web Token ({JWT})},
+  institution = {Internet Engineering Task Force},
+  type        = {RFC},
+  number      = {7519},
+  year        = {2015},
+  doi       = {10.17487/RFC7519}
+}
+@inproceedings{freeman2016rba,
+  author    = {Freeman, David and Jain, Sakshi and D{\"u}rmuth, Markus and Biggio, Battista and Giacinto, Giorgio},
+  title     = {Who Are You? {A} Statistical Approach to Measuring User Authenticity},
+  booktitle = {Proc. Network and Distributed System Security Symp. (NDSS)},
+  year      = {2016}
+}
+@inproceedings{wiefling2019rba,
+  author    = {Wiefling, Stephan and Lo Iacono, Luigi and D{\"u}rmuth, Markus},
+  title     = {Is This Really You? {A}n Empirical Study on Risk-Based Authentication Applied in the Wild},
+  booktitle = {Proc. IFIP Int. Conf. ICT Systems Security and Privacy Protection (SEC)},
+  year      = {2019},
+  pages     = {134--148},
+  doi       = {10.1007/978-3-030-22312-0_10}
+}
+
+% ---------------------------------------------------------------- audit logging
+@article{schneier1999secure,
+  author  = {Schneier, Bruce and Kelsey, John},
+  title   = {Secure Audit Logs to Support Computer Forensics},
+  journal = {ACM Transactions on Information and System Security},
+  volume  = {2},
+  number  = {2},
+  pages   = {159--176},
+  year    = {1999},
+  doi       = {10.1145/317087.317089}
+}
+@inproceedings{crosby2009tamper,
+  author    = {Crosby, Scott A. and Wallach, Dan S.},
+  title     = {Efficient Data Structures for Tamper-Evident Logging},
+  booktitle = {Proc. 18th USENIX Security Symp.},
+  year      = {2009},
+  pages     = {317--334}
+}
+
+% ---------------------------------------------------------------- evaluation and fairness
+@inproceedings{davis2006prroc,
+  author    = {Davis, Jesse and Goadrich, Mark},
+  title     = {The Relationship Between Precision-Recall and {ROC} Curves},
+  booktitle = {Proc. Int. Conf. Machine Learning (ICML)},
+  year      = {2006},
+  pages     = {233--240},
+  doi       = {10.1145/1143844.1143874}
+}
+@article{saito2015pr,
+  author  = {Saito, Takaya and Rehmsmeier, Marc},
+  title   = {The Precision-Recall Plot Is More Informative than the {ROC} Plot When Evaluating Binary Classifiers on Imbalanced Datasets},
+  journal = {PLoS ONE},
+  volume  = {10},
+  number  = {3},
+  year    = {2015},
+  doi       = {10.1371/journal.pone.0118432},
+  pages     = {e0118432}
+}
+@book{efron1993bootstrap,
+  author    = {Efron, Bradley and Tibshirani, Robert J.},
+  title     = {An Introduction to the Bootstrap},
+  publisher = {Chapman \& Hall},
+  year      = {1993}
+}
+@article{mehrabi2021bias,
+  author  = {Mehrabi, Ninareh and Morstatter, Fred and Saxena, Nripsuta and Lerman, Kristina and Galstyan, Aram},
+  title   = {A Survey on Bias and Fairness in Machine Learning},
+  journal = {ACM Computing Surveys},
+  volume  = {54},
+  number  = {6},
+  year    = {2021},
+  doi       = {10.1145/3457607},
+  pages     = {1--35}
+}
+@inproceedings{sommer2010outside,
+  author    = {Sommer, Robin and Paxson, Vern},
+  title     = {Outside the Closed World: On Using Machine Learning for Network Intrusion Detection},
+  booktitle = {Proc. IEEE Symp. Security and Privacy (S\&P)},
+  year      = {2010},
+  pages     = {305--316}
+}
+@inproceedings{arp2022dos,
+  author    = {Arp, Daniel and Quiring, Erwin and Pendlebury, Feargus and Warnecke, Alexander and Pierazzi, Fabio and Wressnegger, Christian and Cavallaro, Lorenzo and Rieck, Konrad},
+  title     = {Dos and Don'ts of Machine Learning in Computer Security},
+  booktitle = {Proc. 31st USENIX Security Symp.},
+  year      = {2022},
+  pages     = {3971--3988}
+}
+
+% ---------------------------------------------------------------- recent related systems (added after literature check)
+@article{alkharabsheh2026aibitd,
+  author  = {Alkharabsheh, Abdel Rahman and Binsalma, Ghaya and Alharmi, Mahra and Alshateri, Ruqia and Altaee, Shahad and Sweidan, Mousa},
+  title   = {Artificial Intelligence-Based Insider-Threat Detection: A Hybrid Explainable Framework with Automated Response and Privilege Containment},
+  journal = {Computers},
+  volume  = {15},
+  number  = {7},
+  pages   = {426},
+  year    = {2026},
+  doi     = {10.3390/computers15070426}
+}
+@misc{cai2024lan,
+  author       = {Cai, Xiangrui and Wang, Yang and Xu, Sihan and Li, Hao and Zhang, Ying and Liu, Zheli and Yuan, Xiaojie},
+  title        = {{LAN}: Learning Adaptive Neighbors for Real-Time Insider Threat Detection},
+  howpublished = {arXiv:2403.09209},
+  year         = {2024},
+  doi          = {10.48550/arXiv.2403.09209}
+}

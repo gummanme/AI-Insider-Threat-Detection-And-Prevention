@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Insider Threat SOC Console</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e1419;--panel:#151d25;--panel2:#1b2630;--line:#26333f;--tx:#e4ebf1;--mut:#8497a8;
+--crit:#ff5d5d;--high:#ff9f43;--med:#f5d547;--low:#4cc9a7;--acc:#5aa9ff;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--tx);font:14px/1.45 Barlow,system-ui,sans-serif;min-height:100vh}
+h1,h2,h3,.num{font-family:'Barlow Semi Condensed',Barlow,sans-serif}
+header{display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:20px;font-weight:700;letter-spacing:.3px}
+.sp{flex:1}
+.conn{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:13px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--med)}
+.dot.on{background:var(--low);box-shadow:0 0 0 4px #4cc9a733}
+#clock{color:var(--mut);font-variant-numeric:tabular-nums}
+.who{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:13px}
+.who b{color:var(--tx);font-weight:600}
+.role{border:1px solid var(--line);border-radius:4px;padding:0 7px;font-size:12px}
+main{padding:20px 24px;max-width:1500px;margin:0 auto}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--k,var(--acc));border-radius:6px;padding:12px 14px}
+.kpi .num{font-size:34px;font-weight:700;line-height:1.1}
+.kpi span{color:var(--mut);font-size:13px}
+.kpi small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+nav{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px}
+nav button{background:none;border:0;color:var(--mut);font:600 15px 'Barlow Semi Condensed',sans-serif;padding:10px 16px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+nav button.on{color:var(--tx);border-color:var(--acc)}
+nav b{background:var(--crit);color:#fff;border-radius:10px;padding:0 7px;margin-left:6px;font-size:12px}
+nav b:empty{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.stack{display:flex;flex-direction:column;gap:14px}
+.tools{display:flex;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+select,input{background:var(--panel2);color:var(--tx);border:1px solid var(--line);border-radius:5px;padding:6px 9px;font:inherit}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:760px}
+th{text-align:left;font-weight:500;color:var(--mut);padding:9px 12px;border-bottom:1px solid var(--line);font-size:13px}
+td{padding:9px 12px;border-bottom:1px solid #1e2a34;vertical-align:middle}
+tbody tr.row{cursor:pointer}
+tbody tr.row:hover{background:var(--panel2)}
+.sev{display:inline-block;min-width:64px;text-align:center;padding:1px 8px;border-radius:4px;font-weight:600;font-size:12px;color:#10161b;background:var(--c)}
+.sev.critical{--c:var(--crit)}.sev.high{--c:var(--high)}.sev.medium{--c:var(--med)}.sev.low{--c:var(--low)}
+.bar{height:6px;background:var(--line);border-radius:3px;width:70px;display:inline-block;vertical-align:middle;margin-right:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--c,var(--acc))}
+.st{color:var(--mut)}.st.open{color:var(--high)}.st.contained{color:var(--low)}.st.pending{color:var(--high)}.st.approved{color:var(--low)}.st.denied{color:var(--crit)}.st.expired{color:var(--crit)}
+.st.executed{color:var(--low)}.st.undone{color:var(--mut)}.st.rejected{color:var(--mut)}.st.failed{color:var(--crit)}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:4px;padding:0 6px;font-size:12px;color:var(--mut)}
+.tag.auto{color:var(--acc);border-color:#2d5a8c}
+button.b{background:var(--panel2);color:var(--tx);border:1px solid var(--line);border-radius:5px;padding:5px 11px;font:600 13px Barlow,sans-serif;cursor:pointer}
+button.b:hover{border-color:var(--acc)}
+button.b:disabled{opacity:.5;cursor:default}
+button.ok{background:#1d4d41;border-color:#2c7a67}button.no,button.danger{background:#5a2226;border-color:#8c3a40}
+button.b:focus-visible,nav button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.grid2{display:grid;grid-template-columns:1.4fr 1fr;gap:14px}
+@media(max-width:980px){.grid2{grid-template-columns:1fr}}
+.card h3{padding:12px 14px;border-bottom:1px solid var(--line);font-size:16px;display:flex;align-items:center;gap:8px}
+.card h3 small{color:var(--mut);font:400 13px Barlow,sans-serif}
+.queue{padding:12px 14px;border-bottom:1px solid #1e2a34}
+.queue .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.queue p{color:var(--mut);margin-top:2px}
+.queue.pend{border-left:3px solid var(--high)}
+.cd{font-variant-numeric:tabular-nums;color:var(--high);font-weight:600}
+.cd.late{color:var(--crit)}
+.log{padding:8px 14px;border-bottom:1px solid #1e2a34;font-size:13px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.log time{color:var(--mut)}
+.log .grow{flex:1;min-width:180px}
+.empty{padding:26px;text-align:center;color:var(--mut)}
+#drawer{position:fixed;top:0;right:0;height:100%;width:min(440px,100%);background:var(--panel);border-left:1px solid var(--line);transform:translateX(100%);transition:transform .2s;padding:20px;overflow:auto;z-index:5}
+#drawer.open{transform:none}
+#drawer h2{font-size:20px;margin:8px 0}
+#drawer dl{display:grid;grid-template-columns:110px 1fr;gap:6px 10px;margin:14px 0}
+#drawer dt{color:var(--mut)}
+#drawer ul{padding-left:18px;margin:6px 0 14px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--acc);padding:10px 16px;border-radius:6px;z-index:9;display:none;max-width:90vw}
+.hide,#login.hide{display:none}
+#login{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:20}
+#login form{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:28px;width:min(360px,92vw);display:flex;flex-direction:column;gap:12px}
+#login h2{font-size:22px}
+#login label{display:flex;flex-direction:column;gap:4px;color:var(--mut);font-size:13px}
+#login p{color:var(--mut);font-size:13px}
+#loginErr{color:var(--crit);min-height:1.3em;font-size:13px}
+#drawer.wide{width:min(760px,100%)}
+.sec{font:600 15px 'Barlow Semi Condensed',sans-serif;margin:18px 0 6px;padding-top:10px;border-top:1px solid var(--line)}
+.sec small{color:var(--mut);font:400 12px Barlow,sans-serif;margin-left:6px}
+table.mini{min-width:0;font-size:13px}
+table.mini th,table.mini td{padding:5px 8px}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{border:1px solid var(--line);border-radius:4px;padding:0 7px;font-size:12px;background:var(--panel2)}
+.chip.s{border-color:var(--high);color:var(--high)}
+a.emp{color:var(--acc);cursor:pointer}
+a.emp:hover{text-decoration:underline}
+.st.active{color:var(--low)}.st.suspended,.st.terminated{color:var(--crit)}.st.restricted,.st.step_up_required{color:var(--high)}
+.kpis.small .kpi .num{font-size:26px}
+.muted{color:var(--mut)}
+body.embedded header{padding:6px 0 12px;border-bottom:0}
+body.embedded header h1,body.embedded #clock{display:none}
+body.embedded main{padding:4px 0 0;max-width:none}
+#login .demo{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}
+#login .demo.hide{display:none}
+#login .demo div{display:flex;gap:8px;flex-wrap:wrap}
+@media(prefers-reduced-motion:reduce){#drawer{transition:none}}
+</style>
+</head>
+<body>
+<div id="login" class="hide">
+  <form id="loginForm">
+    <h2>SOC sign in</h2>
+    <p>Use your analyst, lead or admin account.</p>
+    <label>Username<input id="lu" autocomplete="username" required></label>
+    <label>Password<input id="lp" type="password" autocomplete="current-password" required></label>
+    <div id="loginErr" role="alert"></div>
+    <button class="b ok" type="submit">Sign in</button>
+    <div class="demo hide" id="demoBox">
+      <p>Demo mode is on: sign in without a password.</p>
+      <div>
+        <button class="b" type="button" data-demo="soc_analyst">Continue as Analyst</button>
+        <button class="b" type="button" data-demo="soc_lead">Continue as Lead</button>
+        <button class="b" type="button" data-demo="admin">Continue as Admin</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<header>
+  <h1>Insider Threat SOC Console</h1>
+  <div class="conn"><span class="dot" id="dot"></span><span id="connTxt">Starting…</span></div>
+  <div class="sp"></div>
+  <div class="who hide" id="who"><span><b id="whoName"></b> <span class="role" id="whoRole"></span></span><button class="b" id="logout">Sign out</button></div>
+  <div id="clock"></div>
+</header>
+<main>
+  <section class="kpis" id="kpis"></section>
+  <nav id="tabs">
+    <button data-t="alerts" class="on">Alerts <b id="bA"></b></button>
+    <button data-t="incidents">Incidents <b id="bI"></b></button>
+    <button data-t="prevention">Prevention <b id="bP"></b></button>
+    <button data-t="activity">User activity &amp; login approval <b id="bL"></b></button>
+    <button data-t="identity">Identity &amp; access</button>
+  </nav>
+
+  <section id="alerts">
+    <div class="card">
+      <div class="tools">
+        <select id="fSev" aria-label="Severity"><option value="">All severities</option><option>critical</option><option>high</option><option>medium</option><option>low</option></select>
+        <select id="fSt" aria-label="Status"><option value="">All statuses</option><option>open</option><option>contained</option><option>dismissed</option></select>
+        <input id="fQ" placeholder="Search user or threat" aria-label="Search alerts">
+      </div>
+      <div class="tw"><table><thead><tr><th>Time</th><th>User</th><th>Threat</th><th>Severity</th><th>Risk score</th><th>Status</th></tr></thead><tbody id="aBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="incidents" class="hide">
+    <div class="card">
+      <div class="tools">
+        <select id="nSt" aria-label="Incident status"><option value="active">Active (open, acknowledged, investigating)</option><option value="">All statuses</option><option>open</option><option>acknowledged</option><option>investigating</option><option>resolved</option><option>closed</option></select>
+        <select id="nMine" aria-label="Assignee"><option value="">Any assignee</option><option value="me">Assigned to me</option><option value="none">Unassigned</option></select>
+        <input id="nQ" placeholder="Search user or title" aria-label="Search incidents">
+      </div>
+      <div class="tw"><table><thead><tr><th>Last alert</th><th>User</th><th>Incident</th><th>Severity</th><th>Alerts</th><th>Max risk</th><th>Status</th><th>Assignee</th></tr></thead><tbody id="nBody"></tbody></table></div>
+      <p class="muted" style="margin-top:8px">An incident groups one employee's alerts within 24 hours. Working an incident never changes risk scores or enforcement; respond to individual alerts for that.</p>
+    </div>
+  </section>
+
+  <section id="prevention" class="hide">
+    <div class="grid2">
+      <div class="stack">
+        <div class="card"><h3>Awaiting confirmation <small>staged actions · suspensions are never automatic</small></h3><div id="pPending"></div></div>
+        <div class="card"><h3>Awaiting response</h3><div id="pQueue"></div></div>
+      </div>
+      <div class="card"><h3>Action log</h3><div id="pLog"></div></div>
+    </div>
+  </section>
+
+  <section id="activity" class="hide">
+    <div class="card">
+      <div class="tools">
+        <select id="fAct" aria-label="Activity filter"><option value="">All activity</option><option value="pending">Needs approval</option><option value="flagged">Flagged</option></select>
+        <input id="fU" placeholder="Search user, IP or action" aria-label="Search activity">
+      </div>
+      <div class="tw"><table><thead><tr><th>Time</th><th>User</th><th>Activity</th><th>Source</th><th>Reason</th><th>Decision</th></tr></thead><tbody id="uBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="identity" class="hide">
+    <div class="kpis small" id="idKpis"></div>
+    <div class="card">
+      <div class="tools">
+        <input id="iQ" placeholder="Search employee id, name or role" aria-label="Search employees">
+        <select id="iUnit" aria-label="Department"><option value="">All departments</option></select>
+        <select id="iState" aria-label="Account state"><option value="">All account states</option><option value="active">active</option><option value="step_up_required">step-up required</option><option value="restricted">restricted</option><option value="suspended">suspended</option><option value="terminated">terminated</option></select>
+        <select id="iSort" aria-label="Sort"><option value="name">Sort: name</option><option value="id">Sort: employee id</option><option value="last_login">Sort: last login</option><option value="logins">Sort: most logins</option><option value="devices">Sort: most devices</option><option value="risk">Sort: risk</option></select>
+      </div>
+      <div class="tw"><table><thead><tr><th>Employee ID</th><th>Name</th><th>Role · department</th><th>Account</th><th>Risk</th><th>First login</th><th>Last login</th><th>Logins</th><th>Devices</th></tr></thead><tbody id="iBody"></tbody></table></div>
+      <div class="tools" id="iMore"></div>
+    </div>
+  </section>
+</main>
+
+<aside id="drawer" aria-label="Alert details"></aside>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ============ CONNECTION ============
+   Same-origin by default (the console is served by the backend at /soc).
+   Override with ?api=http://host:8000 when opening this file from disk.
+   If the backend cannot be reached the console falls back to simulated data (demo mode)
+   and switches to live data on its own as soon as the backend answers. */
+const Q=new URLSearchParams(location.search);
+if(Q.get('embedded')==='1')document.body.classList.add('embedded');
+const CONFIG={
+  API_BASE:Q.get('api')||(location.protocol==='file:'?'http://localhost:8000':location.origin),
+  V1:'/api/v1/soc', POLL_MS:5000, RETRY_MS:4000
+};
+const ROLE_RANK={soc_analyst:1,soc_lead:2,admin:3};
+
+/* dashboard button -> backend route */
+const ACTIONS={
+  terminate_session:['Terminate session','danger','Terminated active session for','/actions/terminate-session'],
+  suspend_account:['Suspend account','danger','Suspended account of','/actions/suspend-account'],
+  require_mfa:['Force MFA re-verify','b','Forced MFA re-verification for','/actions/force-mfa'],
+  block_device:['Block device','b','Blocked device used by','/actions/block-device'],
+  dismiss:['Mark false positive','b','Dismissed alert for','/actions/mark-false-positive']
+};
+const S={alerts:[],activity:[],log:[],pending:[],stats:null,live:false,transport:'',op:null,tok:null,refresh:null,ws:null,demo:false};
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ago=t=>{if(!t)return '';const m=Math.round((Date.now()-new Date(t))/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
+const sevColor=s=>({critical:'var(--crit)',high:'var(--high)',medium:'var(--med)',low:'var(--low)'}[s]||'var(--acc)');
+const store={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){}}};
+
+/* ---------- API layer ---------- */
+class ApiError extends Error{constructor(status,detail){super(typeof detail==='string'?detail:JSON.stringify(detail));this.status=status;this.detail=detail}}
+async function raw(path,opt={},auth=true){
+  const h={'Content-Type':'application/json'};
+  if(auth&&S.tok)h.Authorization='Bearer '+S.tok;
+  const r=await fetch(CONFIG.API_BASE+path,Object.assign({headers:h},opt));
+  let body=null;try{body=await r.json()}catch(e){}
+  if(!r.ok)throw new ApiError(r.status,body&&body.detail!==undefined?body.detail:r.statusText);
+  return body;
+}
+async function api(path,opt){
+  try{return await raw(path,opt)}
+  catch(e){
+    if(e.status===401&&S.refresh&&await tryRefresh())return raw(path,opt);
+    if(e.status===401)signOut('Session expired. Please sign in again.');
+    throw e;
+  }
+}
+async function tryRefresh(){
+  try{const t=await raw(CONFIG.V1+'/auth/refresh',{method:'POST',body:JSON.stringify({refresh_token:S.refresh})},false);setTokens(t);return true}
+  catch(e){return false}
+}
+function setTokens(t){S.tok=t.access_token;S.refresh=t.refresh_token;if(t.operator)S.op=t.operator;
+  store.set('soc_tok',S.tok);store.set('soc_ref',S.refresh);store.set('soc_op',JSON.stringify(S.op||null))}
+
+/* ---------- session / mode switching ---------- */
+async function backendUp(){
+  try{const r=await fetch(CONFIG.API_BASE+'/health',{cache:'no-store'});return r.ok}catch(e){return false}
+}
+function signOut(msg,manual){
+  S.tok=S.refresh=S.op=null;['soc_tok','soc_ref','soc_op'].forEach(k=>store.set(k,null));
+  if(manual)store.set('soc_out','1');
+  closeWs();S.live=false;showLogin(msg||'');render();
+}
+function showLogin(msg){$('#login').classList.remove('hide');$('#loginErr').textContent=msg||'';$('#lu').focus()}
+async function demoLogin(role){
+  const t=await raw(CONFIG.V1+'/auth/demo-login',{method:'POST',body:JSON.stringify({role})},false);
+  store.set('soc_out',null);setTokens(t);await goLive();
+}
+async function demoEnabled(){
+  try{const c=await raw(CONFIG.V1+'/auth/config',{},false);return !!c.demo_login}catch(e){return false}
+}
+const ROLE_ALIAS={analyst:'soc_analyst',lead:'soc_lead',admin:'admin'};
+async function boot(){
+  S.tok=store.get('soc_tok');S.refresh=store.get('soc_ref');
+  try{S.op=JSON.parse(store.get('soc_op')||'null')}catch(e){S.op=null}
+  if(await backendUp()){
+    S.demo=false;
+    if(S.tok){ try{await api(CONFIG.V1+'/auth/me');await goLive();return}catch(e){} }
+    const demoOn=await demoEnabled();
+    $('#demoBox').classList.toggle('hide',!demoOn);
+    if(demoOn&&!store.get('soc_out')){
+      const want=Q.get('role');
+      try{await demoLogin(ROLE_ALIAS[want]||want||'soc_lead');return}catch(e){}
+    }
+    showLogin('');render();
+  }else{
+    if(!S.demo){S.demo=true;seedDemo()}
+    $('#login').classList.add('hide');render();
+    setTimeout(boot,CONFIG.RETRY_MS);   // keep probing; switch to live data when the backend appears
+  }
+}
+async function goLive(){
+  $('#login').classList.add('hide');S.demo=false;S.live=true;
+  await loadAll();openWs();render();
+}
+$('#loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();$('#loginErr').textContent='';
+  try{
+    const t=await raw(CONFIG.V1+'/auth/login',{method:'POST',body:JSON.stringify({username:$('#lu').value.trim(),password:$('#lp').value})},false);
+    $('#lp').value='';store.set('soc_out',null);setTokens(t);await goLive();
+  }catch(err){
+    $('#loginErr').textContent=err.status===401?'Invalid username or password.':(err.status?'Sign-in failed ('+err.status+').':'Cannot reach the backend.');
+  }
+});
+$('#logout').addEventListener('click',()=>signOut('',true));
+$('#demoBox').addEventListener('click',async e=>{
+  const role=e.target.dataset&&e.target.dataset.demo;if(!role)return;
+  try{await demoLogin(role)}catch(err){$('#loginErr').textContent='Demo sign-in is not available.'}
+});
+
+/* ---------- data loading ---------- */
+async function loadAll(){
+  const [a,u,l,p,s]=await Promise.all([
+    api(CONFIG.V1+'/alerts?limit=300'),api(CONFIG.V1+'/activity?limit=200'),api(CONFIG.V1+'/actions/log?limit=100'),
+    api(CONFIG.V1+'/actions/pending'),api(CONFIG.V1+'/stats')]);
+  S.alerts=a;S.activity=u;S.log=l;S.pending=p;S.stats=s;
+  try{S.incidents=await api(CONFIG.V1+'/incidents?limit=300')}catch(e){S.incidents=[]}
+}
+let reloadT=null;
+function scheduleReload(){clearTimeout(reloadT);reloadT=setTimeout(async()=>{if(!S.live)return;try{await loadAll();render();await refreshDrawer();await refreshIncident(false)}catch(e){}
+  if(!$('#identity').classList.contains('hide')&&I.items.length<=50)loadIdentity(true)},300)}
+
+/* ---------- live push (WebSocket) with polling fallback ---------- */
+function closeWs(){if(S.ws){S.ws.onclose=null;try{S.ws.close()}catch(e){}S.ws=null}}
+function openWs(){
+  closeWs();
+  const url=CONFIG.API_BASE.replace(/^http/,'ws')+CONFIG.V1+'/ws?token='+encodeURIComponent(S.tok);
+  let ws;try{ws=new WebSocket(url)}catch(e){S.transport='polling';return}
+  S.ws=ws;
+  ws.onopen=()=>{S.transport='websocket';render()};
+  ws.onmessage=ev=>{
+    let m;try{m=JSON.parse(ev.data)}catch(e){return}
+    if(m.type==='hello'||m.type==='pong')return;
+    if(m.type==='alert.new'&&m.data)toast('New '+m.data.severity+' alert: '+m.data.threat+' ('+m.data.user+')');
+    if(m.type==='action.pending'&&m.data)toast('Needs confirmation: '+m.data.text+' for '+m.data.user);
+    scheduleReload();
+  };
+  ws.onclose=()=>{S.transport='polling';S.ws=null;render();if(S.live)setTimeout(()=>{if(S.live&&!S.ws)openWs()},3000)};
+  ws.onerror=()=>{};
+}
+setInterval(async()=>{
+  if(S.demo){demoTick();return}
+  if(!S.live)return;
+  if(S.transport!=='websocket'){try{await loadAll();render()}catch(e){if(e.status===undefined){S.live=false;S.demo=false;render();boot()}}}
+  else if(S.ws&&S.ws.readyState===1)S.ws.send('ping');
+},CONFIG.POLL_MS);
+
+/* ---------- actions ---------- */
+async function act(id,action){
+  const a=S.alerts.find(x=>x.id==id);if(!a)return;
+  const [label,,past,route]=ACTIONS[action];
+  if(action!=='dismiss'&&!confirm(label+' for '+a.user+'?'))return;
+  closeDrawer();
+  if(S.demo){a.status=action==='dismiss'?'dismissed':'contained';
+    S.log.unshift({id:Date.now(),time:new Date().toISOString(),user:a.user,text:label,status:'executed',automatic:false,requested_by:'demo',created_at:new Date().toISOString()});
+    toast(label+': done (demo)');render();return}
+  try{
+    const body=action==='dismiss'?{alert_id:a.id}:{alert_id:a.id,user_id:a.user,device_id:a.device||undefined};
+    const r=await api(CONFIG.V1+route,{method:'POST',body:JSON.stringify(body)});
+    toast(r.staged?'Staged: '+(r.message||'needs sign-off'):label+': done');
+    if(action==='dismiss'&&r.undone_actions&&r.undone_actions.length)toast('Marked false positive; '+r.undone_actions.length+' automatic action(s) rolled back');
+  }catch(e){toast(errText(e))}
+  await reloadNow();
+}
+const errText=e=>e instanceof ApiError?(typeof e.detail==='string'?e.detail:(e.detail&&e.detail.message)||'Request failed ('+e.status+')'):'Cannot reach the backend.';
+async function reloadNow(){try{await loadAll()}catch(e){}render()}
+async function decide(id,d){
+  const e=S.activity.find(x=>x.id==id);if(!e)return;
+  if(S.demo){e.decision=d;S.log.unshift({id:Date.now(),time:new Date().toISOString(),user:e.user,text:(d==='approved'?'Approved ':'Denied ')+e.activity,status:'executed',automatic:false,requested_by:'demo',created_at:new Date().toISOString()});toast('Activity '+d+' (demo)');render();return}
+  try{await api(CONFIG.V1+'/logins/'+id+'/'+(d==='approved'?'approve':'deny'),{method:'POST',body:'{}'});toast('Activity '+d)}
+  catch(err){toast(errText(err))}
+  await reloadNow();
+}
+async function actionOp(id,op){   // approve | reject | undo
+  try{
+    const r=await api(CONFIG.V1+'/actions/'+id+'/'+op,{method:'POST',body:'{}'});
+    toast(op==='approve'?(r.executed?'Confirmed and executed':'Approval recorded; another approver is needed'):op==='reject'?'Rejected':'Undone');
+  }catch(e){toast(errText(e))}
+  await reloadNow();
+  await refreshDrawer();
+}
+
+/* ---------- render ---------- */
+const fmtCd=ms=>{const s=Math.max(0,Math.floor(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function cd(exp){return exp?`<span class="cd" data-exp="${esc(exp)}">${fmtCd(new Date(exp)-Date.now())}</span>`:''}
+function render(){
+  const live=S.live&&!S.demo;
+  $('#dot').className='dot'+(live?' on':'');
+  $('#connTxt').textContent=live?'Live · '+(S.transport==='websocket'?'push (WebSocket)':'polling')+' · '+CONFIG.API_BASE:S.demo?'Demo mode: backend not reachable':'Sign in to connect';
+  $('#who').classList.toggle('hide',!(live&&S.op));
+  if(S.op){$('#whoName').textContent=S.op.name||S.op.username;$('#whoRole').textContent=S.op.role}
+  if(!live&&!S.demo){return}
+  renderIdentity();
+
+  const open=S.alerts.filter(a=>a.status==='open');
+  const pendLogins=S.activity.filter(e=>e.decision==='pending');
+  const crit=open.filter(a=>a.severity==='critical').length;
+  const st=S.stats;
+  const k=live&&st?[['Open alerts',st.open_alerts,'var(--high)'],['Critical',st.critical_alerts,'var(--crit)'],['Logins awaiting approval',st.logins_awaiting_approval,'var(--med)'],
+      ['Actions taken',st.actions_taken,'var(--low)',st.actions_automatic+' automatic · '+st.actions_manual+' manual'],
+      ['Awaiting confirmation',st.actions_pending_confirmation,'var(--acc)',st.accounts_suspended+' suspended'],
+      ...(st.active_incidents!==undefined?[['Active incidents',st.active_incidents,'var(--med)',st.unassigned_incidents+' unassigned']]:[])]
+    :[['Open alerts',open.length,'var(--high)'],['Critical',crit,'var(--crit)'],['Logins awaiting approval',pendLogins.length,'var(--med)'],['Actions taken',S.log.filter(l=>l.status==='executed').length,'var(--low)']];
+  $('#kpis').innerHTML=k.map(c=>`<div class="kpi" style="--k:${c[2]}"><div class="num">${c[1]}</div><span>${c[0]}</span>${c[3]?`<small>${esc(c[3])}</small>`:''}</div>`).join('');
+  const pend=S.pending||[];
+  $('#bA').textContent=open.length||'';$('#bP').textContent=(open.length+pend.length)||'';$('#bL').textContent=pendLogins.length||'';
+
+  const sv=$('#fSev').value,fs=$('#fSt').value,q=$('#fQ').value.toLowerCase();
+  const al=S.alerts.filter(a=>(!sv||a.severity===sv)&&(!fs||a.status===fs)&&(!q||(a.user+a.threat).toLowerCase().includes(q)));
+  $('#aBody').innerHTML=al.length?al.map(a=>`<tr class="row" data-id="${esc(a.id)}"><td>${ago(a.time)}</td><td>${esc(a.user)}</td><td>${esc(a.threat)}</td>
+    <td><span class="sev ${esc(a.severity)}">${esc(a.severity)}</span></td>
+    <td><span class="bar" style="--c:${sevColor(a.severity)}"><i style="width:${+a.score||0}%"></i></span>${+a.score||0}</td>
+    <td class="st ${esc(a.status)}">${esc(a.status)}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">No alerts match these filters.</td></tr>';
+
+  renderIncidents();
+  const myRank=ROLE_RANK[S.op&&S.op.role]||99;
+  $('#pPending').innerHTML=pend.length?pend.map(p=>{
+    const can=myRank>=(ROLE_RANK[p.required_role]||1);
+    const got=(p.approvers||[]).length;
+    return `<div class="queue pend"><div><span class="sev ${esc(p.severity||'high')}">${esc(p.severity||'staged')}</span> <b>${esc(p.user)}</b>: ${esc(p.text)} ${p.automatic?'<span class="tag auto">auto-proposed</span>':'<span class="tag">requested by '+esc(p.requested_by)+'</span>'}</div>
+      <p>${esc(p.reason)} · needs ${esc(p.required_role)}${p.requires_approvals>1?' · approvals '+got+'/'+p.requires_approvals+' (two-person rule)':''} · expires in ${cd(p.expires_at)}</p>
+      <div class="acts"><button class="b ok" data-op="approve" data-id="${esc(p.id)}" ${can?'':'disabled title="Requires '+esc(p.required_role)+'"'}>Confirm</button>
+      <button class="b no" data-op="reject" data-id="${esc(p.id)}">Reject</button></div></div>`}).join('')
+    :'<div class="empty">Nothing waiting for confirmation.</div>';
+
+  $('#pQueue').innerHTML=open.length?[...open].sort((a,b)=>b.score-a.score).map(a=>`<div class="queue">
+    <div><span class="sev ${esc(a.severity)}">${esc(a.severity)}</span> <b>${esc(a.user)}</b>: ${esc(a.threat)}</div>
+    <p>Risk ${+a.score} · ${ago(a.time)} · ${esc(a.source_ip||'')}</p>
+    <div class="acts">${Object.keys(ACTIONS).map(x=>`<button class="b ${ACTIONS[x][1]==='danger'?'danger':''}" data-act="${x}" data-id="${esc(a.id)}">${ACTIONS[x][0]}</button>`).join('')}</div></div>`).join(''):'<div class="empty">Nothing waiting. All alerts have a response.</div>';
+
+  $('#pLog').innerHTML=S.log.length?S.log.slice(0,60).map(l=>`<div class="log"><time>${new Date(l.created_at||l.time).toLocaleTimeString()}</time>
+    <span class="grow"><b>${esc(l.user)}</b> · ${esc(l.text)}${l.reason?'<br><span class="st">'+esc(l.reason)+'</span>':''}</span>
+    <span class="tag ${l.automatic?'auto':''}">${l.automatic?'automatic':'manual · '+esc(l.requested_by||'')}</span>
+    <span class="st ${esc(l.status)}">${esc(l.status)}</span>
+    ${live&&l.status==='executed'?`<button class="b" data-op="undo" data-id="${esc(l.id)}">Undo</button>`:''}</div>`).join(''):'<div class="empty">Actions taken, automatic and manual, are recorded here.</div>';
+
+  const fa=$('#fAct').value,fu=$('#fU').value.toLowerCase();
+  const ev=S.activity.filter(e=>(!fa||(fa==='pending'?e.decision==='pending':e.flagged))&&(!fu||(e.user+e.ip+e.activity).toLowerCase().includes(fu)));
+  $('#uBody').innerHTML=ev.length?ev.map(e=>`<tr><td>${ago(e.time)}</td><td>${esc(e.user)}</td><td>${esc(e.activity)}${e.resource?'<br><span class="st">'+esc(e.resource)+'</span>':''}</td>
+    <td>${esc(e.ip)}<br><span class="st">${esc(e.location||'')} ${esc(e.device||'')}</span></td>
+    <td>${e.flagged?esc(e.reason):'<span class="st">Normal</span>'}</td>
+    <td>${e.decision==='pending'?`<button class="b ok" data-dec="approved" data-id="${esc(e.id)}">Approve</button> <button class="b no" data-dec="denied" data-id="${esc(e.id)}">Deny</button><br><span class="st">auto-deny in ${cd(e.expires_at)}</span>`
+      :e.decision?`<span class="st ${esc(e.decision)}">${esc(e.decision)}</span>${e.resolved_by?'<br><span class="st">'+esc(e.resolved_by)+'</span>':''}`
+      :e.outcome==='deny'?'<span class="st denied">Denied (policy)</span>':e.outcome==='step_up'?'<span class="st pending">MFA required</span>':'<span class="st">Auto-allowed</span>'}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">No activity matches.</td></tr>';
+}
+setInterval(()=>{
+  document.querySelectorAll('[data-exp]').forEach(el=>{const ms=new Date(el.dataset.exp)-Date.now();el.textContent=fmtCd(ms);el.classList.toggle('late',ms<60000)});
+},1000);
+
+/* ---------- drawer ---------- */
+async function openDrawer(id){
+  const a=S.alerts.find(x=>x.id==id);if(!a)return;
+  S.drawerAlert=id;S.drawerIncident=null;
+  $('#drawer').innerHTML=drawerHtml(a,null);$('#drawer').classList.add('open');$('#dClose').focus();
+  await refreshDrawer();
+}
+/* Re-render an open alert drawer from the server, so action statuses stay current after undo/approve
+   and after live (WebSocket) updates. Keeps keyboard focus on the drawer. */
+async function refreshDrawer(){
+  const id=S.drawerAlert;
+  if(id==null||!S.live||S.demo||!$('#drawer').classList.contains('open'))return;
+  try{
+    const d=await api(CONFIG.V1+'/alerts/'+id);
+    if(S.drawerAlert!==id||!$('#drawer').classList.contains('open'))return;
+    const a=S.alerts.find(x=>x.id==id)||d.alert||d;
+    const focusedOp=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#drawer')?document.activeElement.dataset.id:null;
+    $('#drawer').innerHTML=drawerHtml(a,d.actions||[]);
+    const back=(focusedOp&&$('#drawer [data-id="'+focusedOp+'"]'))||$('#dClose');if(back)back.focus();
+  }catch(e){}
+}
+/* ---------- incidents (Phase C3) ---------- */
+const INC_ACTIVE=['open','acknowledged','investigating'];
+function renderIncidents(){
+  const all=S.incidents||[];
+  const act=all.filter(i=>INC_ACTIVE.includes(i.status));
+  $('#bI').textContent=act.length||'';
+  const st=$('#nSt').value,mine=$('#nMine').value,q=$('#nQ').value.toLowerCase(),me=S.op&&S.op.username;
+  const rows=all.filter(i=>(st==='active'?INC_ACTIVE.includes(i.status):!st||i.status===st)
+    &&(!mine||(mine==='me'?i.assignee===me:!i.assignee))&&(!q||(i.user+' '+i.title).toLowerCase().includes(q)));
+  $('#nBody').innerHTML=rows.length?rows.map(i=>`<tr class="row" data-inc="${esc(i.id)}"><td>${ago(i.last_alert_at)}</td><td>${esc(i.user)}</td><td>#${esc(i.id)} ${esc(i.title)}</td>
+    <td><span class="sev ${esc(i.severity)}">${esc(i.severity)}</span></td><td>${esc(i.alert_count)}</td><td>${Math.round(+i.max_risk||0)}</td>
+    <td class="st ${esc(i.status)}">${esc(i.status)}${i.resolution?' · '+esc(i.resolution.replace('_',' ')):''}</td><td>${esc(i.assignee||'unassigned')}</td></tr>`).join('')
+    :'<tr><td colspan="8" class="empty">No incidents match these filters.</td></tr>';
+}
+async function openIncident(id){
+  S.drawerAlert=null;S.drawerIncident=+id;
+  $('#drawer').classList.add('wide');$('#drawer').innerHTML='<button class="b" id="dClose">Close</button><p class="muted" style="margin-top:14px">Loading…</p>';$('#drawer').classList.add('open');
+  await refreshIncident(true);
+}
+async function refreshIncident(focus){
+  const id=S.drawerIncident;if(id==null||!$('#drawer').classList.contains('open'))return;
+  try{const d=await api(CONFIG.V1+'/incidents/'+id);if(S.drawerIncident!==id)return;
+    const keep=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#drawer')&&document.activeElement.id;
+    const vals={};['incRes','incResNote','incAssignee','incNote'].forEach(k=>{const el=$('#'+k);if(el)vals[k]=el.value});
+    $('#drawer').innerHTML=incidentHtml(d);
+    Object.keys(vals).forEach(k=>{const el=$('#'+k);if(el&&vals[k]!==undefined&&k!=='incAssignee')el.value=vals[k]});
+    const back=(keep&&$('#'+keep))||(focus&&$('#dClose'));if(back)back.focus()}
+  catch(e){$('#drawer').innerHTML='<button class="b" id="dClose">Close</button><p class="empty">'+esc(errText(e))+'</p>'}
+}
+const RESOLUTIONS=[['true_positive','True positive (confirmed)'],['false_positive','False positive'],['benign','Benign (legitimate)'],['duplicate','Duplicate'],['inconclusive','Inconclusive']];
+function incidentHtml(d){
+  const lead=(ROLE_RANK[S.op&&S.op.role]||0)>=ROLE_RANK.soc_lead,s=d.status,act=INC_ACTIVE.includes(s);
+  const btn=(op,label,cls,dis)=>`<button class="b ${cls||''}" data-iop="${op}" data-id="${esc(d.id)}" ${dis?'disabled title="'+esc(dis)+'"':''}>${label}</button>`;
+  const ops=[s==='open'?btn('acknowledge','Acknowledge'):'',(s==='open'||s==='acknowledged')?btn('investigate','Start investigating'):'',
+    s==='resolved'?btn('close','Close incident','ok',lead?'':'Requires soc_lead'):'',(s==='resolved'||s==='closed')?btn('reopen','Reopen','',s==='closed'&&!lead?'Requires soc_lead':''):''].join(' ');
+  const tl=(d.timeline||[]).map(e=>{const x=e.detail||{};const what=e.kind==='status'?`${esc(x.from)} → ${esc(x.to)}${x.resolution?' ('+esc(x.resolution)+')':''}${x.note?': '+esc(x.note):''}`
+    :e.kind==='note'?esc(x.text):e.kind==='assigned'?`assigned ${esc(x.from||'nobody')} → ${esc(x.to||'nobody')}`:e.kind==='alert_added'?`alert #${esc(x.alert_id)}: ${esc(x.threat_type)} (${esc(x.severity)}, risk ${esc(x.risk)})`
+    :e.kind==='created'?'incident opened'+(x.related_incident_id?' (previous incident #'+esc(x.related_incident_id)+')':''):esc(JSON.stringify(x));
+    return `<li><span class="muted">${new Date(e.ts).toLocaleString()} · ${esc(e.actor)}</span><br>${what}</li>`}).join('');
+  return `<button class="b" id="dClose">Close</button>
+    <h2>Incident #${esc(d.id)}: ${esc(d.title)}</h2><span class="sev ${esc(d.severity)}">${esc(d.severity)}</span>
+    <dl><dt>Employee</dt><dd>${empLink(d.user)}</dd><dt>Status</dt><dd class="st ${esc(s)}">${esc(s)}${d.resolution?' · '+esc(d.resolution.replace('_',' ')):''}</dd>
+    <dt>Assignee</dt><dd>${esc(d.assignee||'unassigned')}</dd><dt>Alerts</dt><dd>${esc(d.alert_count)} (max risk ${Math.round(+d.max_risk||0)})</dd>
+    <dt>Period</dt><dd>${new Date(d.first_alert_at).toLocaleString()} – ${new Date(d.last_alert_at).toLocaleString()}</dd>
+    ${d.resolution_note?`<dt>Resolution note</dt><dd>${esc(d.resolution_note)}</dd>`:''}</dl>
+    <div class="acts" style="display:flex;gap:6px;flex-wrap:wrap">${ops}</div>
+    ${act?`<h3>Resolve</h3><div style="display:flex;gap:6px;flex-wrap:wrap"><select id="incRes" aria-label="Resolution">${RESOLUTIONS.map(r=>`<option value="${r[0]}">${r[1]}</option>`).join('')}</select>
+      <input id="incResNote" placeholder="Resolution note" aria-label="Resolution note" style="flex:1;min-width:160px">${btn('resolve','Resolve','ok')}</div>`:''}
+    ${s!=='closed'?`<h3>Assign</h3><div style="display:flex;gap:6px;flex-wrap:wrap"><input id="incAssignee" placeholder="SOC username (empty = unassign)" aria-label="Assignee" value="${esc(d.assignee||'')}">${btn('assign','Assign')}${S.op&&d.assignee!==S.op.username?`<button class="b" data-iop="assign_me" data-id="${esc(d.id)}">Assign to me</button>`:''}</div>`:''}
+    <h3>Add a note</h3><div style="display:flex;gap:6px"><input id="incNote" placeholder="What did you check or decide?" aria-label="Note" style="flex:1">${btn('note','Add note')}</div>
+    <h3>Alerts in this incident</h3><ul>${(d.alerts||[]).map(a=>`<li><a class="emp" data-alert="${esc(a.id)}">#${esc(a.id)} ${esc(a.threat)}</a> · <span class="sev ${esc(a.severity)}">${esc(a.severity)}</span> · risk ${+a.score} · ${new Date(a.time).toLocaleString()} · <span class="st ${esc(a.status)}">${esc(a.status)}</span></li>`).join('')}</ul>
+    <h3>Timeline</h3><ul>${tl}</ul>`;
+}
+async function incidentOp(id,op){
+  const path=CONFIG.V1+'/incidents/'+id+'/';let body='{}',ep=op;
+  if(op==='resolve')body=JSON.stringify({resolution:$('#incRes').value,note:$('#incResNote').value});
+  else if(op==='note'){const t=$('#incNote').value.trim();if(!t){toast('Write a note first');return}body=JSON.stringify({text:t});ep='notes'}
+  else if(op==='assign')body=JSON.stringify({assignee:$('#incAssignee').value.trim()||null});
+  else if(op==='assign_me'){body=JSON.stringify({assignee:S.op&&S.op.username});ep='assign'}
+  try{await api(path+ep,{method:'POST',body});toast({acknowledge:'Acknowledged',investigate:'Investigating',resolve:'Resolved',close:'Closed',reopen:'Reopened',notes:'Note added',assign:'Assignment updated'}[ep]||'Done');
+    if(ep==='notes'){const n=$('#incNote');if(n)n.value=''}}
+  catch(e){toast(errText(e))}
+  await reloadNow();await refreshIncident(false);
+}
+function drawerHtml(a,actions){
+  const acts=actions&&actions.length?`<h3>Actions on this alert</h3><ul>${actions.map(x=>`<li>${esc(x.text)} · <span class="st ${esc(x.status)}">${esc(x.status)}</span> · ${x.automatic?'automatic':'manual'}${x.status==='executed'?` <button class="b" data-op="undo" data-id="${esc(x.id)}">Undo</button>`:''}${x.status==='pending'?' · '+cd(x.expires_at):''}</li>`).join('')}</ul>`:'';
+  return `<button class="b" id="dClose">Close</button>
+    <h2>${esc(a.threat)}</h2><span class="sev ${esc(a.severity)}">${esc(a.severity)}</span>
+    <dl><dt>User</dt><dd>${esc(a.user)}</dd><dt>Detected</dt><dd>${new Date(a.time).toLocaleString()}</dd>
+    <dt>Risk score</dt><dd>${+a.score}/100${a.user_risk!==undefined?' (user rolling risk '+a.user_risk+')':''}</dd><dt>Model</dt><dd>${esc(a.model||'n/a')}${a.confidence?' ('+Math.round(a.confidence*100)+'% confidence)':''}</dd>
+    <dt>Source IP</dt><dd>${esc(a.source_ip||'n/a')}</dd><dt>Device</dt><dd>${esc(a.device||'n/a')}</dd><dt>Status</dt><dd>${esc(a.status)}</dd></dl>
+    <h3>Why it was flagged</h3><ul>${(a.indicators&&a.indicators.length?a.indicators:['No indicators provided']).map(i=>`<li>${esc(i)}</li>`).join('')}</ul>
+    ${acts}
+    ${a.status==='open'?`<h3>Respond</h3><div class="acts" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${Object.keys(ACTIONS).map(k=>`<button class="b ${ACTIONS[k][1]==='danger'?'danger':''}" data-act="${k}" data-id="${esc(a.id)}">${ACTIONS[k][0]}</button>`).join('')}</div>`:''}`;
+}
+function closeDrawer(){S.drawerAlert=null;S.drawerIncident=null;$('#drawer').classList.remove('open');$('#drawer').classList.remove('wide')}
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',3200)}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target;
+  if(t.closest('#tabs button')){const k=t.closest('button').dataset.t;
+    document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===k));
+    ['alerts','incidents','prevention','activity','identity'].forEach(s=>$('#'+s).classList.toggle('hide',s!==k));
+    if(k==='identity')loadIdentity(!I.loaded);return}
+  if(t.dataset.act)return act(t.dataset.id,t.dataset.act);
+  if(t.dataset.dec)return decide(t.dataset.id,t.dataset.dec);
+  if(t.dataset.op)return actionOp(t.dataset.id,t.dataset.op);
+  if(t.dataset.iop)return incidentOp(t.dataset.id,t.dataset.iop);
+  if(t.dataset.alert){e.preventDefault();S.drawerIncident=null;$('#drawer').classList.remove('wide');return openDrawer(t.dataset.alert)}
+  if(t.id==='dClose')return closeDrawer();
+  if(t.dataset.emp)return openEmployee(t.dataset.emp);
+  if(t.dataset.dev)return openDevice(t.dataset.dev);
+  if(t.dataset.more)return moreLogins(t.dataset.more,t.dataset.before);
+  if(t.dataset.toggle){const rows=document.querySelectorAll('#drawer .'+t.dataset.toggle);const open=t.dataset.open==='1';
+    rows.forEach(r=>r.classList.toggle('hide',open));t.dataset.open=open?'0':'1';t.textContent=open?'Show all '+(rows.length+20)+' devices':'Show fewer';return}
+  if(t.id==='iLoadMore')return loadIdentity(false);
+  const row=t.closest('tr.row');if(row&&row.dataset.inc)return openIncident(row.dataset.inc);if(row)openDrawer(row.dataset.id);
+});
+['fSev','fSt','fQ','fAct','fU','nSt','nMine','nQ'].forEach(i=>$('#'+i).addEventListener('input',render));
+let iT=null;
+['iQ','iUnit','iState','iSort'].forEach(i=>$('#'+i).addEventListener('input',()=>{
+  I.q=$('#iQ').value.trim();I.unit=$('#iUnit').value;I.state=$('#iState').value;I.sort=$('#iSort').value;
+  clearTimeout(iT);iT=setTimeout(()=>loadIdentity(true),250)}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
+
+/* ---------- identity & access (IAM directory) ---------- */
+const fmtTs=t=>t?new Date(t).toLocaleString([],{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
+const I={sum:null,items:[],total:0,loaded:false,busy:false,q:'',unit:'',state:'',sort:'name'};
+const empLink=(id,name)=>`<a class="emp" data-emp="${esc(id)}">${esc(id)}</a>${name?' '+esc(name):''}`;
+async function loadIdentity(reset){
+  if(!S.live||S.demo||I.busy)return;I.busy=true;
+  try{
+    if(!I.sum){I.sum=await api(CONFIG.V1+'/iam/summary');
+      $('#iUnit').innerHTML='<option value="">All departments</option>'+I.sum.units.map(u=>`<option>${esc(u)}</option>`).join('')}
+    const qs=new URLSearchParams({limit:50,offset:reset?0:I.items.length,sort:I.sort});
+    if(I.q)qs.set('q',I.q);if(I.unit)qs.set('unit',I.unit);if(I.state)qs.set('state',I.state);
+    const r=await api(CONFIG.V1+'/iam/employees?'+qs);
+    I.items=reset?r.items:I.items.concat(r.items);I.total=r.total;I.loaded=true;
+  }catch(e){toast(errText(e))}finally{I.busy=false}
+  renderIdentity();
+}
+function renderIdentity(){
+  if(S.demo){$('#idKpis').innerHTML='';$('#iBody').innerHTML='<tr><td colspan="9" class="empty">The identity directory needs the backend. Sign in once it is reachable.</td></tr>';$('#iMore').innerHTML='';return}
+  const s=I.sum;
+  $('#idKpis').innerHTML=s?[['Employees',s.employees.toLocaleString(),'var(--acc)'],['Login events on record',s.login_events.toLocaleString(),'var(--low)',(s.history_from?fmtTs(s.history_from)+' → '+fmtTs(s.history_to):'')],
+    ['Devices',s.devices.toLocaleString(),'var(--med)',s.employee_device_links.toLocaleString()+' employee–device links'],['Shared devices',s.shared_devices.toLocaleString(),'var(--high)','used by 2+ employees']]
+    .map(c=>`<div class="kpi" style="--k:${c[2]}"><div class="num">${c[1]}</div><span>${c[0]}</span>${c[3]?`<small>${esc(c[3])}</small>`:''}</div>`).join(''):'';
+  $('#iBody').innerHTML=I.items.length?I.items.map(e=>`<tr class="row" data-emp="${esc(e.id)}"><td data-emp="${esc(e.id)}"><b>${esc(e.id)}</b></td><td data-emp="${esc(e.id)}">${esc(e.name)}${e.privileged?' <span class="tag">privileged</span>':''}</td>
+    <td data-emp="${esc(e.id)}">${esc(e.role)}<br><span class="muted">${esc(e.unit)}${e.department?' · '+esc(e.department):''}</span></td>
+    <td data-emp="${esc(e.id)}" class="st ${esc(e.state)}">${esc(e.state.replace(/_/g,' '))}</td><td data-emp="${esc(e.id)}">${e.risk?e.risk:'<span class="muted">0</span>'}</td>
+    <td data-emp="${esc(e.id)}">${fmtTs(e.first_login)}</td><td data-emp="${esc(e.id)}">${fmtTs(e.last_login)}</td><td data-emp="${esc(e.id)}">${e.logins.toLocaleString()}</td><td data-emp="${esc(e.id)}">${e.devices}</td></tr>`).join('')
+    :`<tr><td colspan="9" class="empty">${I.loaded?'No employees match.':'Loading…'}</td></tr>`;
+  $('#iMore').innerHTML=I.loaded?`<span class="muted">Showing ${I.items.length.toLocaleString()} of ${I.total.toLocaleString()}</span>`
+    +(I.items.length<I.total?`<button class="b" id="iLoadMore">Load more</button>`:''):'';
+}
+const tbl=(head,rows,empty)=>rows.length?`<table class="mini"><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`:`<div class="muted">${empty}</div>`;
+const loginRow=l=>`<tr><td>${fmtTs(l.time)}</td><td>${esc(l.activity)}</td><td><a class="emp" data-dev="${esc(l.device)}">${esc(l.device||'—')}</a></td><td>${l.source==='cert'?'<span class="tag">CERT dataset</span>':'<span class="tag auto">live</span>'}</td></tr>`;
+async function openEmployee(id){
+  S.drawerAlert=null;S.drawerIncident=null;$('#drawer').classList.add('wide');$('#drawer').innerHTML='<button class="b" id="dClose">Close</button><p class="muted" style="margin-top:14px">Loading…</p>';$('#drawer').classList.add('open');
+  try{const p=await api(CONFIG.V1+'/iam/employees/'+encodeURIComponent(id));$('#drawer').innerHTML=employeeHtml(p);$('#dClose').focus();loadRiskHistory(id)}
+  catch(e){$('#drawer').innerHTML='<button class="b" id="dClose">Close</button><p class="empty">'+esc(errText(e))+'</p>'}
+}
+/* ---------- risk history (Phase C4) ---------- */
+async function loadRiskHistory(id){
+  const box=$('#empRisk');if(!box)return;
+  try{const h=await api(CONFIG.V1+'/risk/'+encodeURIComponent(id)+'/history?limit=200');if($('#empRisk'))$('#empRisk').outerHTML=riskHtml(h)}
+  catch(e){box.textContent='Risk history unavailable: '+errText(e)}
+}
+function riskHtml(h){
+  const ch=h.changes||[];
+  const cur=`<p>Current rolling risk <b>${(+h.current_risk).toFixed(1)}</b> / 100 · halves every ${esc(h.half_life_hours)} h without new alerts</p>`;
+  if(!ch.length)return `<div id="empRisk">${cur}<p class="muted">No recorded risk changes.</p></div>`;
+  const W=420,H=90,pad=4,t0=new Date(ch[0].ts).getTime(),t1=Math.max(new Date(ch[ch.length-1].ts).getTime(),t0+1);
+  // changes very close in time (or identical timestamps) are spread evenly so none hide behind another
+  const byIdx=(t1-t0)<60000*ch.length;
+  const x=(t,i)=>pad+(W-2*pad)*(byIdx?(ch.length>1?i/(ch.length-1):0.5):(new Date(t).getTime()-t0)/(t1-t0)),y=v=>H-pad-(H-2*pad)*Math.min(Math.max(+v,0),100)/100;
+  // step line: before -> after at each change (decay between changes is not drawn point by point)
+  let d='';ch.forEach((c,i)=>{const b=c.risk_before==null?c.risk_after:c.risk_before;d+=(i?' L':'M')+x(c.ts,i).toFixed(1)+','+y(b).toFixed(1)+' L'+x(c.ts,i).toFixed(1)+','+y(c.risk_after).toFixed(1)});
+  const dots=ch.map((c,i)=>`<circle cx="${x(c.ts,i).toFixed(1)}" cy="${y(c.risk_after).toFixed(1)}" r="2.5" fill="${c.is_test?'var(--mut)':c.cause==='false_positive'?'var(--low)':'var(--high)'}"><title>${esc(new Date(c.ts).toLocaleString())}: ${c.risk_before==null?'?':(+c.risk_before).toFixed(1)} → ${(+c.risk_after).toFixed(1)} (${esc(c.cause)}${c.alert_id?' #'+esc(c.alert_id):''}${c.is_test?', test':''})</title></circle>`).join('');
+  const guides=[40,70].map(v=>`<line x1="${pad}" x2="${W-pad}" y1="${y(v)}" y2="${y(v)}" stroke="var(--mut)" stroke-opacity=".55" stroke-dasharray="3 3"/>`).join('');
+  const rows=ch.slice(-12).reverse().map(c=>`<tr><td>${esc(new Date(c.ts).toLocaleString())}</td><td>${c.risk_before==null?'?':(+c.risk_before).toFixed(1)} → <b>${(+c.risk_after).toFixed(1)}</b></td>
+    <td>${esc(c.cause.replace('_',' '))}${c.alert_id?' <a class="emp" data-alert="'+esc(c.alert_id)+'">#'+esc(c.alert_id)+'</a>':''}${c.is_test?' <span class="tag">test data</span>':''}${c.source==='backfill'?' <span class="tag" title="Reconstructed from stored alerts">backfill</span>':''}</td></tr>`).join('');
+  return `<div id="empRisk">${cur}
+    <svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Risk changes over time">${guides}<path d="${d}" fill="none" stroke="var(--acc)" stroke-width="1.5"/>${dots}</svg>
+    <p class="muted" style="font-size:12px">Dashed lines: alert (40) and restrict (70) tiers. Grey points come from test-generated alerts.</p>
+    <div class="tw"><table style="width:100%;min-width:0;table-layout:fixed;font-size:13px"><thead><tr><th style="width:38%">When</th><th style="width:24%">Risk</th><th>Cause</th></tr></thead><tbody>${rows}</tbody></table></div>
+    ${ch.length>12?`<p class="muted">Showing the last 12 of ${ch.length} changes.</p>`:''}</div>`;
+}
+function employeeHtml(p){
+  const i=p.identity,a=p.authentication,z=p.authorisation,c=p.connections;
+  return `<button class="b" id="dClose">Close</button>
+  <h2>${esc(i.name)} <span class="muted" style="font-size:15px">${esc(i.id)}</span></h2>
+  <span class="st ${esc(a.account_state)}">${esc(a.account_state.replace(/_/g,' '))}</span> ${i.privileged?'<span class="tag">privileged</span>':''} ${i.employment==='terminated'?'<span class="tag" title="Estimated from the last monthly LDAP snapshot">left ~'+new Date(i.left_on).toLocaleDateString([],{month:'short',year:'numeric'})+'</span>':''}
+  <div class="sec">Risk history</div><div id="empRisk" class="muted">Loading risk history…</div>
+  <div class="sec">Identity</div>
+  <dl style="display:grid;grid-template-columns:130px 1fr;gap:4px 10px"><dt class="muted">Role</dt><dd>${esc(i.role)}</dd><dt class="muted">Department</dt><dd>${esc(i.unit)}${i.department?' · '+esc(i.department):''}${i.team?' · '+esc(i.team):''}</dd>
+  <dt class="muted">Email</dt><dd>${esc(i.email)}</dd><dt class="muted">Supervisor</dt><dd>${c.supervisor?empLink(c.supervisor.id,c.supervisor.name):'—'}</dd><dt class="muted">Team size</dt><dd>${i.teammates} colleagues</dd></dl>
+  <div class="sec">Authentication <small>how they sign in</small></div>
+  <dl style="display:grid;grid-template-columns:130px 1fr;gap:4px 10px"><dt class="muted">First login</dt><dd>${fmtTs(a.first_login)}</dd><dt class="muted">Last login</dt><dd>${fmtTs(a.last_login)}</dd><dt class="muted">Total logins</dt><dd>${a.logins.toLocaleString()}</dd>
+  <dt class="muted">MFA</dt><dd>${esc(a.mfa_method)}</dd><dt class="muted">Risk score</dt><dd>${a.risk}/100</dd>
+  <dt class="muted">Normal pattern</dt><dd>${a.baseline?esc(a.baseline.work_hours[0]+':00–'+a.baseline.work_hours[1]+':00')+' · home '+esc(a.baseline.home):'—'}</dd></dl>
+  <div class="muted" style="margin:6px 0 4px">Active sessions</div>
+  ${tbl(['Session','Device','IP','MFA','Started'],a.sessions.map(s=>`<tr><td>${esc(s.id)}</td><td><a class="emp" data-dev="${esc(s.device)}">${esc(s.device)}</a></td><td>${esc(s.ip)}</td><td>${s.mfa_verified?'verified':'not verified'}</td><td>${fmtTs(s.created)}</td></tr>`),'No active sessions.')}
+  <div class="muted" style="margin:10px 0 4px">Recent sign-in decisions</div>
+  ${tbl(['Time','Outcome','Why'],a.recent_attempts.map(e=>`<tr><td>${ago(e.time)}</td><td class="st ${esc(e.decision||'approved')}">${esc(e.outcome)}${e.decision?' · '+esc(e.decision):''}</td><td>${e.flagged?esc(e.reason):'Normal'}</td></tr>`),'No sign-ins through the IAM service yet.')}
+  <div class="sec">Authorisation <small>what they may do</small></div>
+  <div class="muted" style="margin-bottom:4px">Roles</div><div class="chips">${z.roles.map(r=>`<span class="chip">${esc(r)}</span>`).join('')}</div>
+  <div class="muted" style="margin:10px 0 4px">Permissions granted by those roles</div>
+  <div class="chips">${z.permissions.map(g=>`<span class="chip ${g.sensitive?'s':''}" title="${esc(g.conditions.join('; ')||(g.category?'category: '+g.category:''))}">${esc(g.action)}${g.sensitive?' ·sensitive':''}</span>`).join('')||'<span class="muted">None</span>'}</div>
+  <div class="muted" style="margin:10px 0 4px">Active restrictions from the prevention layer</div>
+  ${tbl(['Kind','Detail'],z.restrictions.map(r=>`<tr><td>${esc(r.kind.replace(/_/g,' '))}</td><td>${esc(JSON.stringify(r.value))}${r.expires_at?' · until '+fmtTs(r.expires_at):''}</td></tr>`),'None.')}
+  <div class="muted" style="margin:10px 0 4px">Recent access decisions</div>
+  ${tbl(['Time','Action','Resource','Decision'],z.recent_decisions.map(d=>`<tr><td>${ago(d.time)}</td><td>${esc(d.action)}</td><td>${esc(d.resource)}</td><td class="st ${d.decision==='allow'?'approved':'denied'}" title="${esc(d.reason)}">${esc(d.decision)}</td></tr>`),'No access checks yet.')}
+  <div class="sec">Devices <small>${p.devices.length} used</small></div>
+  ${tbl(['Device','Logons','First seen','Last seen','Also used by'],p.devices.map((d,n)=>`<tr class="${n>=20?'xr hide':''}"><td><a class="emp" data-dev="${esc(d.id)}">${esc(d.id)}</a>${d.primary?' <span class="tag">primary</span>':''}${d.blocked?' <span class="tag">blocked</span>':''}${d.login_hold?' <span class="tag">logins held</span>':''}</td><td>${d.logons.toLocaleString()}</td><td>${fmtTs(d.first_seen)}</td><td>${fmtTs(d.last_seen)}</td>
+    <td>${d.also_used_by.length?d.also_used_by.slice(0,5).map(u=>`<a class="emp" data-emp="${esc(u.id)}">${esc(u.id)}</a>`).join(', ')+(d.shared_with>5?' +'+(d.shared_with-5)+' more':''):'<span class="muted">only this employee</span>'}</td></tr>`),'No device activity on record.')}
+  ${p.devices.length>20?`<button class="b" style="margin-top:8px" data-toggle="xr">Show all ${p.devices.length} devices</button>`:''}
+  <div class="sec">Connections to other employees</div>
+  <div class="muted" style="margin-bottom:4px">Reports to</div>${c.supervisor?empLink(c.supervisor.id,c.supervisor.name+' · '+c.supervisor.role):'<span class="muted">—</span>'}
+  <div class="muted" style="margin:10px 0 4px">Direct reports (${c.direct_reports.length})</div><div class="chips">${c.direct_reports.map(r=>`<span class="chip">${empLink(r.id,r.name)}</span>`).join('')||'<span class="muted">None</span>'}</div>
+  <div class="muted" style="margin:10px 0 4px">Share a device with (${c.shared_device_colleague_count}${c.shared_device_colleague_count>15?', top 15 by number of shared devices':''})</div>
+  ${tbl(['Employee','Shared devices','Their logons there'],c.shared_device_colleagues.slice(0,15).map(e=>`<tr><td>${empLink(e.id,e.name)}</td><td>${e.devices.slice(0,5).map(d=>`<a class="emp" data-dev="${esc(d)}">${esc(d)}</a>`).join(', ')}${e.devices.length>5?' +'+(e.devices.length-5)+' more':''}</td><td>${e.logons.toLocaleString()}</td></tr>`),'Nobody else has logged on to this employee’s devices.')}
+  <div class="sec">Login history <small>${p.logins.total.toLocaleString()} events · employee id, timestamp, device</small></div>
+  <div id="loginRows">${tbl(['Time','Activity','Device','Source'],p.logins.items.map(loginRow),'No logins on record.')}</div>
+  ${p.logins.items.length<p.logins.total?`<button class="b" style="margin-top:8px" data-more="${esc(i.id)}" data-before="${p.logins.items[p.logins.items.length-1].id}">Show older</button>`:''}
+  ${p.alerts.length?`<div class="sec">Alerts &amp; actions</div>${tbl(['Time','Alert','Severity'],p.alerts.map(x=>`<tr><td>${ago(x.time)}</td><td>${esc(x.threat)}</td><td><span class="sev ${esc(x.severity)}">${esc(x.severity)}</span></td></tr>`),'')}
+  ${tbl(['Action','Status','By'],p.actions.map(x=>`<tr><td>${esc(x.text)}</td><td class="st ${esc(x.status)}">${esc(x.status)}</td><td>${x.automatic?'automatic':esc(x.requested_by)}</td></tr>`),'')}`:''}`;
+}
+async function moreLogins(id,before){
+  try{
+    const r=await api(CONFIG.V1+'/iam/employees/'+encodeURIComponent(id)+'/logins?limit=25&before_id='+before);
+    const body=document.querySelector('#loginRows tbody');if(body)body.insertAdjacentHTML('beforeend',r.items.map(loginRow).join(''));
+    const btn=document.querySelector('[data-more="'+id+'"]');
+    if(btn){if(r.items.length<25)btn.remove();else btn.dataset.before=r.items[r.items.length-1].id}
+  }catch(e){toast(errText(e))}
+}
+async function openDevice(id){
+  if(!id)return;
+  S.drawerAlert=null;S.drawerIncident=null;$('#drawer').classList.add('wide');$('#drawer').innerHTML='<button class="b" id="dClose">Close</button><p class="muted" style="margin-top:14px">Loading…</p>';$('#drawer').classList.add('open');
+  try{
+    const d=await api(CONFIG.V1+'/iam/devices/'+encodeURIComponent(id));
+    $('#drawer').innerHTML=`<button class="b" id="dClose">Close</button><h2>Device ${esc(d.id)}</h2>
+      <div>${d.blocked?'<span class="tag">blocked</span> ':''}${d.login_hold?'<span class="tag">logins held</span> ':''}<span class="tag">trust: ${esc(d.trust)}</span> ${d.owner?'owner '+empLink(d.owner,''):''}</div>
+      <div class="sec">Employees who logged on <small>${d.users.length}</small></div>
+      ${tbl(['Employee','Role','Logons','First seen','Last seen'],d.users.map(u=>`<tr><td>${empLink(u.id,u.name)}${u.primary?' <span class="tag">primary</span>':''}</td><td>${esc(u.role)}</td><td>${u.logons.toLocaleString()}</td><td>${fmtTs(u.first_seen)}</td><td>${fmtTs(u.last_seen)}</td></tr>`),'None.')}
+      <div class="sec">Latest activity</div>
+      ${tbl(['Time','Employee','Activity','Source'],d.recent.map(r=>`<tr><td>${fmtTs(r.time)}</td><td>${empLink(r.user,'')}</td><td>${esc(r.activity)}</td><td>${r.source==='cert'?'<span class="tag">CERT dataset</span>':'<span class="tag auto">live</span>'}</td></tr>`),'None.')}`;
+    $('#dClose').focus();
+  }catch(e){$('#drawer').innerHTML='<button class="b" id="dClose">Close</button><p class="empty">'+esc(errText(e))+'</p>'}
+}
+
+/* ---------- demo data (used only when the backend is unreachable) ---------- */
+const NAMES=['a.mehta','r.iyer','s.nair','k.fernandes','d.rao','p.sharma','m.khan','t.george'];
+const THREATS=[['Bulk file download before resignation','high',['Downloaded 2,300 files in 12 min (baseline: 40)','HR flag: notice period active','Copied to USB device']],
+  ['Privilege escalation attempt','critical',['Requested domain admin role','No prior admin activity','Outside change window']],
+  ['After-hours database access','medium',['Login at 02:14, outside normal 09:00–18:00','Queried customer PII table']],
+  ['Unusual data upload to personal cloud','high',['1.8 GB sent to unrecognized storage domain','DLP policy match: source code']],
+  ['Repeated failed access to restricted share','low',['14 denied attempts in 6 min','Share belongs to Finance']]];
+const ACTS=[['VPN login','Login from new country'],['Opened payroll export','Accessed outside own department'],['Login','Impossible travel between two cities'],['Disabled endpoint agent','Security tool tampering'],['Login',''],['Opened email','']];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+let nid=100;
+function mkAlert(min){const t=pick(THREATS);return{id:++nid,time:new Date(Date.now()-min*60000).toISOString(),user:pick(NAMES),threat:t[0],severity:t[1],score:{critical:93,high:81,medium:62,low:38}[t[1]]+Math.floor(Math.random()*6),
+  status:'open',source_ip:'10.4.'+Math.floor(Math.random()*90)+'.'+Math.floor(Math.random()*250),device:'WS-'+Math.floor(1000+Math.random()*8000),indicators:t[2],model:'Isolation Forest + LSTM',confidence:0.8+Math.random()*0.18}}
+function mkEvent(min){const a=pick(ACTS);return{id:++nid,time:new Date(Date.now()-min*60000).toISOString(),user:pick(NAMES),activity:a[0],ip:'10.4.'+Math.floor(Math.random()*90)+'.'+Math.floor(Math.random()*250),location:pick(['Bengaluru','Pune','Chennai','Lagos','Frankfurt']),device:pick(['Laptop','Mobile','Unmanaged PC']),
+  flagged:!!a[1],reason:a[1],decision:a[1]?'pending':null,expires_at:a[1]?new Date(Date.now()+600000).toISOString():null}}
+function seedDemo(){
+  S.alerts=[];S.activity=[];S.log=[];S.pending=[];S.stats=null;
+  for(let i=0;i<8;i++)S.alerts.push(mkAlert(i*17+2));
+  for(let i=0;i<12;i++)S.activity.push(mkEvent(i*4+1));
+}
+function demoTick(){
+  S.activity.unshift(mkEvent(0));S.activity=S.activity.slice(0,60);
+  if(Math.random()<.3)S.alerts.unshift(mkAlert(0));
+  render();
+}
+setInterval(()=>$('#clock').textContent=new Date().toLocaleString(),1000);
+boot();
+</script>
+</body>
+</html>

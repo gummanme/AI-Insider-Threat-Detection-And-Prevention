@@ -22,7 +22,8 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
-      - "5432:5432"
+      # Bound to this machine only (Phase A): the database is never needed from the network.
+      - "127.0.0.1:5432:5432"
     networks:
       - insider_net
     healthcheck:
@@ -33,12 +34,33 @@ services:
       start_period: 20s
 
   # ---------------------------------------------------------------------------
+  # Redis 7 — IAM sessions, pending-approval queue, risk scores, pub/sub for the dashboard
+  # ---------------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: insider_redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    ports:
+      # Bound to this machine only (Phase A): Redis has no password and holds sessions and risk.
+      - "127.0.0.1:6379:6379"
+    networks:
+      - insider_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ---------------------------------------------------------------------------
   # FastAPI Backend — AI Threat Detection API
   # ---------------------------------------------------------------------------
   backend:
     build:
-      context: ./backend
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: backend/Dockerfile
       target: runtime
     container_name: insider_backend
     restart: unless-stopped
@@ -51,9 +73,23 @@ services:
       DEBUG: ${DEBUG}
       LOG_LEVEL: ${LOG_LEVEL}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS}
+      # IAM / prevention layer
+      REDIS_URL: redis://redis:6379/0
+      SERVICE_API_KEY: ${SERVICE_API_KEY:-dev-service-key-change-me}
+      SOC_SEED_PASSWORD: ${SOC_SEED_PASSWORD:-ChangeMe-Soc-2024!}
+      ORG_SEED_PASSWORD: ${ORG_SEED_PASSWORD:-ChangeMe-Org-2024!}
+      CERT_DATASET_PATH: /data/cert
     volumes:
       # Bind-mount source for hot-reload in development
-      - ./backend:/app
+      - ./backend:/app/backend
+      - ./datasets:/app/datasets:ro
+      - ./reports:/app/reports:ro
+      - ./dashboard:/app/dashboard:ro
+      - ./scripts:/app/scripts:ro
+      # Deployed detection model artefacts (Phase B, shadow mode), read-only
+      - ./models:/app/models:ro
+      # CERT release folder (LDAP/ + logon.csv), used by scripts/seed_iam_from_cert.py
+      - ${CERT_HOST_PATH:-./datasets/cert}:/data/cert:ro
     ports:
       - "8000:8000"
     networks:
@@ -61,12 +97,11 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     command: >
-      uvicorn backend.app.main:app
-      --host 0.0.0.0
-      --port 8000
-      --reload
-      --log-level info
+      sh -c "alembic -c backend/alembic.ini upgrade head &&
+      uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload --log-level info"
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
       interval: 30s
@@ -86,6 +121,8 @@ services:
     restart: unless-stopped
     env_file:
       - .env
+    environment:
+      VITE_PROXY_TARGET: http://backend:8000
     volumes:
       # Bind-mount source for HMR in development
       - ./frontend:/app
@@ -111,6 +148,8 @@ services:
 # =============================================================================
 volumes:
   postgres_data:
+    driver: local
+  redis_data:
     driver: local
 
 # =============================================================================

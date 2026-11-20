@@ -1,0 +1,157 @@
+{
+  "release": "CERT r4.2",
+  "sessions": 470591,
+  "malicious_sessions": 621,
+  "malicious_share": 0.0013196172472486724,
+  "insider_users": 70,
+  "accounts_with_malicious_sessions": 72,
+  "impersonated_accounts": [
+    "FAW0032",
+    "FBA0348"
+  ],
+  "malicious_events_listed": 7323,
+  "malicious_events_in_timeline": 3463,
+  "malicious_events_by_source": {
+    "scenario_1": {
+      "device": 138,
+      "email": 0,
+      "file": 0,
+      "http": 69,
+      "logon": 138
+    },
+    "scenario_2": {
+      "device": 2607,
+      "email": 420,
+      "file": 0,
+      "http": 3738,
+      "logon": 0
+    },
+    "scenario_3": {
+      "device": 40,
+      "email": 50,
+      "file": 10,
+      "http": 53,
+      "logon": 60
+    }
+  },
+  "malicious_events_outside_sessions": 0,
+  "per_scenario": {
+    "1": {
+      "insiders": 30,
+      "malicious_sessions": 69,
+      "insiders_with_malicious_sessions": 30,
+      "window_sessions": 313
+    },
+    "2": {
+      "insiders": 30,
+      "malicious_sessions": 500,
+      "insiders_with_malicious_sessions": 30,
+      "window_sessions": 1559
+    },
+    "3": {
+      "insiders": 10,
+      "malicious_sessions": 52,
+      "insiders_with_malicious_sessions": 10,
+      "window_sessions": 127
+    }
+  },
+  "window_labelled_sessions": 1999,
+  "cutoff": "2010-11-01",
+  "train_sessions": 299548,
+  "test_sessions": 171043,
+  "train_malicious": 380,
+  "test_malicious": 241,
+  "test_insiders": 29,
+  "test_per_scenario": {
+    "1": 20,
+    "2": 205,
+    "3": 16
+  },
+  "monthly": [
+    {
+      "month": "2010-01",
+      "sessions": 29517,
+      "malicious": 0
+    },
+    {
+      "month": "2010-02",
+      "sessions": 29271,
+      "malicious": 0
+    },
+    {
+      "month": "2010-03",
+      "sessions": 33166,
+      "malicious": 0
+    },
+    {
+      "month": "2010-04",
+      "sessions": 30271,
+      "malicious": 0
+    },
+    {
+      "month": "2010-05",
+      "sessions": 28980,
+      "malicious": 0
+    },
+    {
+      "month": "2010-06",
+      "sessions": 31124,
+      "malicious": 17
+    },
+    {
+      "month": "2010-07",
+      "sessions": 29720,
+      "malicious": 79
+    },
+    {
+      "month": "2010-08",
+      "sessions": 30463,
+      "malicious": 119
+    },
+    {
+      "month": "2010-09",
+      "sessions": 28646,
+      "malicious": 99
+    },
+    {
+      "month": "2010-10",
+      "sessions": 28390,
+      "malicious": 66
+    },
+    {
+      "month": "2010-11",
+      "sessions": 26378,
+      "malicious": 60
+    },
+    {
+      "month": "2010-12",
+      "sessions": 25990,
+      "malicious": 52
+    },
+    {
+      "month": "2011-01",
+      "sessions": 26751,
+      "malicious": 29
+    },
+    {
+      "month": "2011-02",
+      "sessions": 25283,
+      "malicious": 50
+    },
+    {
+      "month": "2011-03",
+      "sessions": 28478,
+      "malicious": 35
+    },
+    {
+      "month": "2011-04",
+      "sessions": 24749,
+      "malicious": 15
+    },
+    {
+      "month": "2011-05",
+      "sessions": 13414,
+      "malicious": 0
+    }
+  ]
+}

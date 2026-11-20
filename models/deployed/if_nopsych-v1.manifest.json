@@ -1,0 +1,109 @@
+{
+  "version": "if_nopsych-v1",
+  "algorithm": "sklearn.ensemble.IsolationForest",
+  "params": {
+    "n_estimators": 200,
+    "contamination": 0.02,
+    "max_samples": "auto",
+    "random_state": 0
+  },
+  "features": [
+    "total_events",
+    "login_count",
+    "logout_count",
+    "file_access_count",
+    "usb_connect_count",
+    "usb_disconnect_count",
+    "email_sent_count",
+    "after_hours_events",
+    "weekend_events",
+    "session_duration_minutes",
+    "unique_pcs"
+  ],
+  "score": "-score_samples(x) (higher = more anomalous)",
+  "training": {
+    "protocol": "time-ordered",
+    "cutoff": "2010-11-01",
+    "rule": "session start < cutoff",
+    "sessions": 299548,
+    "malicious_in_training": 380,
+    "labels_used_for_fitting": false
+  },
+  "calibration": {
+    "method": "piecewise-linear on training-score quantiles",
+    "quantiles": {
+      "alert": 0.98,
+      "high": 0.998
+    },
+    "points": {
+      "min": 0.3420824572005407,
+      "alert": 0.65976532092755,
+      "high": 0.7218846323916096,
+      "max": 0.7840889720850053
+    },
+    "bands": {
+      "no_alert": [
+        0,
+        39
+      ],
+      "alert": [
+        40,
+        69
+      ],
+      "high": [
+        70,
+        100
+      ]
+    }
+  },
+  "reproduces": {
+    "file": "results/scores/time/if_nopsych/seed0.parquet",
+    "sessions": 171043,
+    "max_abs_diff": 0.0
+  },
+  "reference_metrics_test_period": {
+    "sessions": 171043,
+    "malicious": 241,
+    "session": {
+      "pr_auc": 0.007651056428853328,
+      "roc_auc": 0.8738108394758222,
+      "p@50": 0.0,
+      "r@50": 0.0,
+      "p@100": 0.0,
+      "r@100": 0.0,
+      "p@500": 0.0,
+      "r@500": 0.0,
+      "p@1000": 0.0,
+      "r@1000": 0.0
+    },
+    "user_level_max_score": {
+      "pr_auc": 0.20936734638820265,
+      "roc_auc": 0.8836964032439902,
+      "users": 918,
+      "insiders": 31
+    },
+    "would_alert_rate": 0.02107657138848126,
+    "would_high_rate": 0.0020228831346503513,
+    "note": "label-based, for reference only; same definitions as eval/common.py and the paper"
+  },
+  "artifact": {
+    "file": "if_nopsych-v1.joblib",
+    "sha256": "b9a24a5a61d12026629074f97c5c873ecaf3e1bf2468962bac6ec807ae40c7c6",
+    "bytes": 1758729
+  },
+  "environment": {
+    "python": "3.13.7",
+    "sklearn": "1.9.1",
+    "numpy": "2.5.5"
+  },
+  "built_at": "2026-11-20T11:39:33+00:00",
+  "status": "shadow",
+  "runtime_artifact": {
+    "file": "if_nopsych-v1.npz",
+    "sha256": "7fbc8c60592e74142a7b0f7fec42421688d195e779ea8a94ff26ef3dedf552e7",
+    "bytes": 134646,
+    "format": "numpy npz, allow_pickle=False",
+    "parity_max_abs_diff_vs_sklearn": 0.0,
+    "parity_sessions": 171043
+  }
+}

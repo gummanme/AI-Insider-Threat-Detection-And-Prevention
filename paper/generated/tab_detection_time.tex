@@ -1,0 +1,25 @@
+\begin{table*}[!t]
+\centering
+\caption{Session-level detection on the time-ordered test set (171,043 sessions, 241 malicious). Mean\,$\pm$\,std over five seeds; 95\% CI from user-level bootstrap pooled over seeds. Random ranking gives PR-AUC equal to the prevalence (0.00141).}
+\label{tab:det-time}
+\footnotesize
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+Method & PR-AUC & 95\% CI & ROC-AUC & P@50 & P@100 & P@500 & P@1000 & R@1000 \\
+\midrule
+Random ranking & 0.0015\,$\pm$\,0.0001 & [0.0008, 0.0024] & 0.502\,$\pm$\,0.019 & 0.004 & 0.002 & 0.002 & 0.001 & 0.006 \\
+\midrule
+Isolation Forest & \textbf{0.0070}\,$\pm$\,0.0004 & [0.0035, 0.0118] & 0.857\,$\pm$\,0.007 & 0.000 & 0.000 & 0.000 & 0.000 & 0.002 \\
+LSTM-AE & 0.0014\,$\pm$\,0.0000 & [0.0008, 0.0022] & 0.512\,$\pm$\,0.007 & 0.000 & 0.000 & 0.000 & 0.001 & 0.004 \\
+GNN (GraphSAGE) & 0.0021\,$\pm$\,0.0003 & [0.0011, 0.0038] & 0.635\,$\pm$\,0.044 & 0.000 & 0.000 & 0.000 & 0.000 & 0.002 \\
+CNN-AE & 0.0046\,$\pm$\,0.0003 & [0.0027, 0.0070] & 0.812\,$\pm$\,0.010 & 0.000 & 0.000 & 0.001 & 0.002 & 0.007 \\
+LOF & 0.0039\,$\pm$\,0.0002 & [0.0023, 0.0127] & 0.705\,$\pm$\,0.009 & 0.000 & 0.000 & 0.018 & 0.015 & 0.061 \\
+One-Class SVM & 0.0029\,$\pm$\,0.0001 & [0.0012, 0.0061] & 0.653\,$\pm$\,0.007 & 0.000 & 0.000 & 0.002 & 0.007 & 0.027 \\
+Dense AE & 0.0044\,$\pm$\,0.0006 & [0.0018, 0.0085] & 0.739\,$\pm$\,0.045 & 0.000 & 0.002 & 0.002 & 0.001 & 0.006 \\
+\midrule
+Weighted fusion (system) & 0.0054\,$\pm$\,0.0004 & [0.0026, 0.0090] & 0.836\,$\pm$\,0.011 & 0.000 & 0.000 & 0.000 & 0.001 & 0.004 \\
+Mean-rank fusion & 0.0034\,$\pm$\,0.0003 & [0.0018, 0.0060] & 0.758\,$\pm$\,0.019 & 0.000 & 0.000 & 0.004 & 0.003 & 0.014 \\
+Majority vote & 0.0029\,$\pm$\,0.0002 & [0.0016, 0.0048] & 0.734\,$\pm$\,0.020 & 0.000 & 0.000 & 0.003 & 0.003 & 0.012 \\
+\bottomrule
+\end{tabular}
+\end{table*}

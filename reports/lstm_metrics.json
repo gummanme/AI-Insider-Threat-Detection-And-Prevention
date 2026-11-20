@@ -1,0 +1,228 @@
+{
+  "model": "LSTM Autoencoder",
+  "pytorch_version": "2.12.0+cpu",
+  "device": "cpu",
+  "trained_at": "2026-08-21T17:39:56.212931",
+  "training_duration_seconds": 1585.21,
+  "hyperparameters": {
+    "vocab_size": 6,
+    "embedding_dim": 16,
+    "num_numeric_features": 4,
+    "hidden_dim": 64,
+    "num_layers": 1,
+    "max_seq_len": 50,
+    "batch_size": 1024,
+    "num_epochs": 10,
+    "learning_rate": 0.001,
+    "train_ratio": 0.8,
+    "random_seed": 42
+  },
+  "training": {
+    "n_train": 376472,
+    "n_val": 94119,
+    "best_val_loss": 0.126041,
+    "final_train_loss": 0.129031,
+    "final_val_loss": 0.126041,
+    "train_losses": [
+      0.636603,
+      0.287139,
+      0.227584,
+      0.201345,
+      0.184082,
+      0.169504,
+      0.156243,
+      0.144616,
+      0.134948,
+      0.129031
+    ],
+    "val_losses": [
+      0.349664,
+      0.255268,
+      0.211489,
+      0.192295,
+      0.17646,
+      0.161116,
+      0.149628,
+      0.139194,
+      0.130126,
+      0.126041
+    ]
+  },
+  "threshold": {
+    "value": 0.307704,
+    "percentile": 95,
+    "basis": "training set reconstruction errors"
+  },
+  "input": {
+    "file": "C:\\insider_threat\\datasets\\processed\\lstm_sequences.parquet",
+    "n_samples": 470591,
+    "feature_columns": [
+      "event_type_seq",
+      "hour_of_day_seq",
+      "day_of_week_seq",
+      "is_after_hours_seq",
+      "is_weekend_seq"
+    ]
+  },
+  "results": {
+    "n_total": 470591,
+    "n_normal": 447006,
+    "n_anomalies": 23585,
+    "pct_anomaly": 5.0118,
+    "score_mean": 0.043249,
+    "score_std": 0.152927,
+    "score_min": 0.000273,
+    "score_max": 4.32938,
+    "score_p95": 0.308904,
+    "score_p99": 0.843015
+  },
+  "outputs": {
+    "model_file": "C:\\insider_threat\\models\\lstm_autoencoder.pt",
+    "predictions_file": "C:\\insider_threat\\datasets\\processed\\lstm_predictions.parquet",
+    "metrics_file": "C:\\insider_threat\\reports\\lstm_metrics.json",
+    "loss_curve": "C:\\insider_threat\\reports\\lstm_loss_curve.png",
+    "error_dist": "C:\\insider_threat\\reports\\lstm_reconstruction_error_dist.png"
+  },
+  "top_20_anomalies": [
+    {
+      "session_id": "7e99a89a-d850-46a4-afec-ced5ff84b6f3",
+      "user": "MBR0724",
+      "pc": "PC-8724",
+      "lstm_anomaly_score": 4.329379558563232,
+      "lstm_anomaly_prediction": 1
+    },
+    {
+      "session_id": "842b5827-8951-41f3-bfac-41299a598530",
+      "user": "IBB0696",
+      "pc": "PC-4289",
+      "lstm_anomaly_score": 4.078873634338379,
+      "lstm_anomaly_prediction": 1
+    },
+    {
+      "session_id": "53df9b2d-d535-42c5-aee0-5d608064de03",
+      "user": "BAL0044",
+      "pc": "PC-1485",
+      "lstm_anomaly_score": 3.5767781734466553,
+      "lstm_anomaly_prediction": 1
+    },
+    {
+      "session_id": "35439c79-3d9d-43f9-8b50-d08cf2bc60c6",
+      "user": "AJF0370",
+      "pc": "PC-8651",
+      "lstm_anomaly_score": 3.5133678913116455,
+      "lstm_anomaly_prediction": 1
+    },
+    {
+      "session_id": "0a6ea746-f5bd-45aa-b0aa-dd12e5422172",
+      "user": "IBB0359",
+      "pc": "PC-0741",
+      "lstm_anomaly_score": 3.253577709197998,
+      "lstm_anomaly_prediction": 1
+    },
+    {
+      "session_id": "ad86d281-37f3-42ac-bbfd-4fe4923c5192",
+      "user": "IBB0359",
+      "pc": "PC-2574",
+      "lstm_anomaly_score": 3.2265734672546387,
+      "lstm_anomaly_prediction": 1
+    },
+    {
+      "session_id": "1550db55-2568-4dc2-b86c-7ef93a29aa4e",
+      "user": "MOS0047",
+      "pc": "PC-7236",
+      "lstm_anomaly_score": 2.928844690322876,
+      "lstm_anomaly_prediction": 1
+    },
+    {
+      "session_id": "651967a7-d691-4500-bd83-2ef76e22dfc3",
+      "user": "EIS0041",
+      "pc": "PC-6310",
+      "lstm_anomaly_score": 2.9168167114257812,
+      "lstm_anomaly_prediction": 1
+    },
+    {
+      "session_id": "def1f31f-c77f-46d1-b212-d6bd70e33f98",
+      "user": "HDS0367",
+      "pc": "PC-3093",
+      "lstm_anomaly_score": 2.9131414890289307,
+      "lstm_anomaly_prediction": 1
+    },
+    {
+      "session_id": "c9b1411d-e7b4-4873-a5d2-ed8e37cfe831",
+      "user": "EIS0041",
+      "pc": "PC-6016",
+      "lstm_anomaly_score": 2.8381423950195312,
+      "lstm_anomaly_prediction": 1
+    },
+    {
+      "session_id": "ebfea33f-f8df-4700-916a-2ed9912f6471",
+      "user": "JDF0593",
+      "pc": "PC-6301",
+      "lstm_anomaly_score": 2.8157055377960205,
+      "lstm_anomaly_prediction": 1
+    },
+    {
+      "session_id": "5633e07f-a31e-464b-a32e-f41fe71da01b",
+      "user": "LCB0664",
+      "pc": "PC-3196",
+      "lstm_anomaly_score": 2.7590622901916504,
+      "lstm_anomaly_prediction": 1
+    },
+    {
+      "session_id": "a3837228-3628-4569-aacb-1440addfa870",
+      "user": "GTD0219",
+      "pc": "PC-6960",
+      "lstm_anomaly_score": 2.756289005279541,
+      "lstm_anomaly_prediction": 1
+    },
+    {
+      "session_id": "fdff6521-1c5d-4541-948f-4b0ebc718286",
+      "user": "IBB0359",
+      "pc": "PC-4195",
+      "lstm_anomaly_score": 2.7441930770874023,
+      "lstm_anomaly_prediction": 1
+    },
+    {
+      "session_id": "98bd21f7-4950-4d7e-91fc-0febfe565443",
+      "user": "BAL0044",
+      "pc": "PC-5425",
+      "lstm_anomaly_score": 2.681440830230713,
+      "lstm_anomaly_prediction": 1
+    },
+    {
+      "session_id": "1c9969c2-fb29-498a-a9eb-a777c90a4efa",
+      "user": "HDS0367",
+      "pc": "PC-8680",
+      "lstm_anomaly_score": 2.6587603092193604,
+      "lstm_anomaly_prediction": 1
+    },
+    {
+      "session_id": "4fbce120-2028-4f92-b520-948bebdd6f68",
+      "user": "HDS0367",
+      "pc": "PC-5299",
+      "lstm_anomaly_score": 2.6288256645202637,
+      "lstm_anomaly_prediction": 1
+    },
+    {
+      "session_id": "d74fb286-9796-44ed-bf78-a24d8848e271",
+      "user": "BEH0615",
+      "pc": "PC-9461",
+      "lstm_anomaly_score": 2.6274783611297607,
+      "lstm_anomaly_prediction": 1
+    },
+    {
+      "session_id": "c12764c7-01b1-4eeb-be17-92afd0df0d49",
+      "user": "EIS0041",
+      "pc": "PC-5046",
+      "lstm_anomaly_score": 2.552034854888916,
+      "lstm_anomaly_prediction": 1
+    },
+    {
+      "session_id": "3140fca2-e477-44a6-8e49-4a628e4e11b7",
+      "user": "HDD0806",
+      "pc": "PC-6032",
+      "lstm_anomaly_score": 2.549975872039795,
+      "lstm_anomaly_prediction": 1
+    }
+  ]
+}

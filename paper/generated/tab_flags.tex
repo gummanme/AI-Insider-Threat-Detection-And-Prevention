@@ -1,0 +1,18 @@
+\begin{table}[!t]
+\centering
+\caption{Operating points of the binary flags and the High/Critical band on the time-ordered test set (mean over five seeds).}
+\label{tab:flags}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Flag & Flagged & TP & Precision & Recall \\
+\midrule
+IF flag & 3,633 & 13.8 & 0.0038 & 0.057 \\
+LSTM-AE flag & 8,455 & 11.2 & 0.0013 & 0.046 \\
+GNN flag & 11,196 & 27.6 & 0.0025 & 0.115 \\
+CNN-AE flag & 8,447 & 47.8 & 0.0057 & 0.198 \\
+Majority vote ($\geq$2 of IF/LSTM/GNN) & 2,169 & 4.4 & 0.0020 & 0.018 \\
+Fusion High or Critical & 17 & 0.0 & 0.0000 & 0.000 \\
+\bottomrule
+\end{tabular}
+\end{table}

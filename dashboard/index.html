@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Insider Threat Detection System | Neural Triad Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #090d16;
+      --card-bg: #111827;
+      --card-border: #1f293d;
+      --card-hover: #1e293b;
+      --primary: #3b82f6;
+      --primary-glow: rgba(59, 130, 246, 0.25);
+      --accent-cyan: #06b6d4;
+      --accent-purple: #8b5cf6;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --critical: #dc2626;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --text-dim: #6b7280;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+    }
+
+    /* Header */
+    header {
+      background: rgba(17, 24, 39, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--card-border);
+      padding: 1rem 2rem;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .logo-badge {
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      color: white;
+      font-weight: 700;
+      font-size: 1.1rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: 8px;
+      box-shadow: 0 0 15px var(--primary-glow);
+      letter-spacing: 0.5px;
+    }
+
+    .title-group h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .title-group p {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .header-pills {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .status-pill {
+      font-size: 0.72rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 9999px;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      border: 1px solid transparent;
+    }
+
+    .pill-active {
+      background: rgba(16, 185, 129, 0.12);
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.3);
+    }
+
+    .pulse-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: #10b981;
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    /* Container */
+    main {
+      flex: 1;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 2rem;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .stat-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      transition: all 0.2s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-card:hover {
+      border-color: #374151;
+      transform: translateY(-2px);
+    }
+
+    .stat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.5rem;
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .stat-value {
+      font-size: 1.85rem;
+      font-weight: 700;
+      color: var(--text-main);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .stat-desc {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      margin-top: 0.25rem;
+    }
+
+    /* Model Cards */
+    .section-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .models-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .model-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      position: relative;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+    }
+
+    .model-badge {
+      align-self: flex-start;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      text-transform: uppercase;
+      font-family: 'JetBrains Mono', monospace;
+      letter-spacing: 0.5px;
+    }
+
+    .badge-cnn { background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3); }
+    .badge-rnn { background: rgba(139, 92, 246, 0.15); color: #c084fc; border: 1px solid rgba(139, 92, 246, 0.3); }
+    .badge-gnn { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .badge-if  { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
+
+    .model-card h3 {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .model-card p {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .model-meta {
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 8px;
+      padding: 0.75rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+      font-size: 0.75rem;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .meta-item span:first-child { color: var(--text-dim); display: block; font-size: 0.68rem; }
+    .meta-item span:last-child { color: var(--text-main); font-weight: 600; }
+
+    /* Interactive Simulator */
+    .simulator-panel {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .sim-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .sim-btn {
+      background: #1f2937;
+      color: var(--text-main);
+      border: 1px solid #374151;
+      padding: 0.6rem 1rem;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .sim-btn:hover {
+      background: #374151;
+      border-color: var(--primary);
+    }
+
+    .sim-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: white;
+      box-shadow: 0 0 12px var(--primary-glow);
+    }
+
+    .sim-result-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 2fr;
+      gap: 1.5rem;
+      background: rgba(0, 0, 0, 0.25);
+      border-radius: 12px;
+      padding: 1.5rem;
+      border: 1px solid var(--card-border);
+    }
+
+    @media (max-width: 900px) {
+      .sim-result-grid { grid-template-columns: 1fr; }
+    }
+
+    .session-info {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      padding-bottom: 0.4rem;
+      font-size: 0.82rem;
+    }
+
+    .info-row span:first-child { color: var(--text-muted); }
+    .info-row span:last-child { font-family: 'JetBrains Mono', monospace; font-weight: 600; }
+
+    .risk-banner {
+      padding: 1rem;
+      border-radius: 10px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      margin-top: 0.5rem;
+    }
+
+    .risk-banner.CRITICAL { background: rgba(220, 38, 38, 0.15); border: 1px solid rgba(220, 38, 38, 0.4); color: #f87171; }
+    .risk-banner.HIGH { background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: #fca5a5; }
+    .risk-banner.MEDIUM { background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.3); color: #fcd34d; }
+    .risk-banner.LOW { background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); color: #6ee7b7; }
+
+    .risk-banner .level-title { font-size: 1.25rem; font-weight: 800; letter-spacing: 0.5px; }
+    .risk-banner .score-text { font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; }
+
+    .model-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      justify-content: center;
+    }
+
+    .bar-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .bar-label-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .bar-track {
+      background: #1f2937;
+      height: 10px;
+      border-radius: 9999px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 9999px;
+      transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .fill-cnn { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+    .fill-rnn { background: linear-gradient(90deg, #8b5cf6, #c084fc); }
+    .fill-gnn { background: linear-gradient(90deg, #10b981, #34d399); }
+
+    /* Top Users Table */
+    .table-container {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      text-align: left;
+    }
+
+    th {
+      color: var(--text-muted);
+      font-weight: 600;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--card-border);
+      text-transform: uppercase;
+      font-size: 0.72rem;
+      letter-spacing: 0.05em;
+    }
+
+    td {
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .badge-risk {
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      display: inline-block;
+    }
+
+    /* Tabs for Visualizations */
+    .tab-header {
+      display: flex;
+      gap: 0.5rem;
+      border-bottom: 1px solid var(--card-border);
+      margin-bottom: 1.5rem;
+    }
+
+    .tab-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.85rem;
+      padding: 0.75rem 1.25rem;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s;
+    }
+
+    .tab-btn:hover { color: var(--text-main); }
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    .tab-content {
+      display: none;
+      text-align: center;
+    }
+
+    .tab-content.active { display: block; }
+
+    .chart-img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      background: #0f172a;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--card-border);
+      padding: 1.5rem 2rem;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      background: rgba(17, 24, 39, 0.5);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="brand">
+      <div class="logo-badge">SENTINEL-AI</div>
+      <div class="title-group">
+        <h1>AI Insider Threat Detection System</h1>
+        <p>DEEP LEARNING TRIAD DASHBOARD &middot; LOCALHOST INTERFACE</p>
+      </div>
+    </div>
+    <div class="header-pills">
+      <div class="status-pill pill-active">
+        <div class="pulse-dot"></div>
+        CNN · OFFLINE SCORES
+      </div>
+      <div class="status-pill pill-active">
+        <div class="pulse-dot"></div>
+        RNN · OFFLINE SCORES
+      </div>
+      <div class="status-pill pill-active">
+        <div class="pulse-dot"></div>
+        GNN · OFFLINE SCORES
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main>
+
+    <!-- Top Key Metrics -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-header">
+          <span class="stat-label">Total Sessions</span>
+          <span style="color: var(--primary);">📊</span>
+        </div>
+        <div class="stat-value">470,591</div>
+        <div class="stat-desc">Analyzed from CERT Benchmark Dataset</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-header">
+          <span class="stat-label">Monitored Users</span>
+          <span style="color: var(--accent-cyan);">👥</span>
+        </div>
+        <div class="stat-value">1,000</div>
+        <div class="stat-desc">2,003 Organizational Graph Nodes</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-header">
+          <span class="stat-label">Flagged by All 3 Models</span>
+          <span style="color: var(--danger);">🚨</span>
+        </div>
+        <div class="stat-value" style="color: #f87171;">1,410</div>
+        <div class="stat-desc">Flagged simultaneously by all 3 models</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-header">
+          <span class="stat-label">Highest Mean Anomaly Score</span>
+          <span style="color: var(--warning);">⚠️</span>
+        </div>
+        <div class="stat-value" style="color: #fbbf24; font-size: 1.5rem;">AVM0947</div>
+        <div class="stat-desc">Mean Risk Score: 0.601 | 375 Sessions | not a labelled insider</div>
+      </div>
+    </div>
+
+    <!-- Models Architecture Section -->
+    <div>
+      <div class="section-title">
+        <span>Deep Learning Architecture Triad</span>
+      </div>
+      <div class="models-grid">
+        <!-- CNN Card -->
+        <div class="model-card">
+          <div class="model-badge badge-cnn">CNN &middot; PATTERN RECOGNITION</div>
+          <h3>1D Temporal CNN Autoencoder</h3>
+          <p>Treats event logs as multi-channel temporal matrices (20 channels &times; 50 steps) to spot sudden activity bursts and behavioral fingerprints.</p>
+          <div class="model-meta">
+            <div class="meta-item"><span>PARAMETERS</span><span>119,322</span></div>
+            <div class="meta-item"><span>THRESHOLD</span><span>0.0609 (p95)</span></div>
+            <div class="meta-item"><span>FLAGGED SESSIONS</span><span>22,455 (4.77%)</span></div>
+            <div class="meta-item"><span>VAL LOSS</span><span>0.0206</span></div>
+          </div>
+        </div>
+
+        <!-- RNN Card -->
+        <div class="model-card">
+          <div class="model-badge badge-rnn">RNN &middot; SEQUENTIAL DYNAMICS</div>
+          <h3>LSTM Sequence Autoencoder</h3>
+          <p>Models temporal order transitions between login, file copy, device, and email events to catch low-and-slow behavioral sequence drift.</p>
+          <div class="model-meta">
+            <div class="meta-item"><span>PARAMETERS</span><span>35,018</span></div>
+            <div class="meta-item"><span>THRESHOLD</span><span>0.3077 (p95)</span></div>
+            <div class="meta-item"><span>FLAGGED SESSIONS</span><span>23,585 (5.01%)</span></div>
+            <div class="meta-item"><span>HIDDEN DIM</span><span>64 units</span></div>
+          </div>
+        </div>
+
+        <!-- GNN Card -->
+        <div class="model-card">
+          <div class="model-badge badge-gnn">GNN &middot; RELATIONAL GRAPH</div>
+          <h3>GraphSAGE Graph Autoencoder</h3>
+          <p>Constructs user-to-PC bipartite interaction graph to identify lateral movement, machine jumping, and insider collusion rings.</p>
+          <div class="model-meta">
+            <div class="meta-item"><span>GRAPH NODES</span><span>2,003 nodes</span></div>
+            <div class="meta-item"><span>THRESHOLD</span><span>0.0204 (p95)</span></div>
+            <div class="meta-item"><span>FLAGGED USERS</span><span>50 users (5.00%)</span></div>
+            <div class="meta-item"><span>GRAPH EDGES</span><span>48,542 edges</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Interactive Session Simulator -->
+    <div>
+      <div class="section-title">
+        <span>Illustrative Session Profiles (hand-written examples, not from the scored dataset)</span>
+      </div>
+      <div class="simulator-panel">
+        <p style="color: var(--text-muted); font-size: 0.85rem;">
+          Illustration of how the <strong>CNN</strong>, <strong>RNN</strong> and <strong>GNN</strong> outputs are presented. These four profiles are hand-written examples: their session IDs do not occur in the current scored data, nothing is scored live, and a high score is not a confirmed threat (AVM0947 has no malicious sessions in the CERT labels):
+        </p>
+
+        <div class="sim-controls">
+          <button class="sim-btn active" onclick="selectSession('threat_critical')">Example: high-scoring USB session</button>
+          <button class="sim-btn" onclick="selectSession('threat_high')">Example: high-scoring file-copy session</button>
+          <button class="sim-btn" onclick="selectSession('normal_day')">Example: low-scoring workday</button>
+          <button class="sim-btn" onclick="selectSession('normal_email')">Example: low-scoring e-mail session</button>
+        </div>
+
+        <div class="sim-result-grid">
+          <!-- Left: Session Context & Triad Result -->
+          <div class="session-info">
+            <div class="info-row">
+              <span>Session ID</span>
+              <span id="res-sid">fc72a91f-3c0b...</span>
+            </div>
+            <div class="info-row">
+              <span>Employee ID</span>
+              <span id="res-user">AVM0947</span>
+            </div>
+            <div class="info-row">
+              <span>Computer (PC)</span>
+              <span id="res-pc">PC-0285</span>
+            </div>
+            <div class="info-row">
+              <span>Event Volume</span>
+              <span id="res-events">35 actions</span>
+            </div>
+            <div class="info-row">
+              <span>Activity Breakdown</span>
+              <span id="res-breakdown" style="font-size: 0.72rem; max-width: 200px; text-align: right;">18 Files, 7 USB Insert, 7 USB Remove</span>
+            </div>
+            <div class="info-row">
+              <span>After-Hours / Weekend</span>
+              <span id="res-timing">None (In-Hours)</span>
+            </div>
+
+            <div id="res-banner" class="risk-banner CRITICAL">
+              <span class="level-title" id="res-level">ILLUSTRATIVE: HIGH SCORE</span>
+              <span class="score-text" id="res-composite">Composite Risk Score: 0.954 / 1.000 (illustrative)</span>
+            </div>
+          </div>
+
+          <!-- Right: Individual Model Scoring Bars -->
+          <div class="model-bars">
+            <!-- CNN Score -->
+            <div class="bar-group">
+              <div class="bar-label-row">
+                <span>[CNN] Burst & Pattern Error</span>
+                <span id="cnn-score-text">0.1050 / Cutoff: 0.0609 &middot; <strong style="color: #f87171;">FLAGGED</strong></span>
+              </div>
+              <div class="bar-track">
+                <div id="cnn-bar" class="bar-fill fill-cnn" style="width: 86%;"></div>
+              </div>
+            </div>
+
+            <!-- RNN Score -->
+            <div class="bar-group">
+              <div class="bar-label-row">
+                <span>[RNN] Sequential Transition Anomaly</span>
+                <span id="rnn-score-text">0.8064 / Cutoff: 0.3077 &middot; <strong style="color: #f87171;">FLAGGED</strong></span>
+              </div>
+              <div class="bar-track">
+                <div id="rnn-bar" class="bar-fill fill-rnn" style="width: 100%;"></div>
+              </div>
+            </div>
+
+            <!-- GNN Score -->
+            <div class="bar-group">
+              <div class="bar-label-row">
+                <span>[GNN] Relational User-PC Anomaly</span>
+                <span id="gnn-score-text">0.0475 / Cutoff: 0.0204 &middot; <strong style="color: #f87171;">FLAGGED</strong></span>
+              </div>
+              <div class="bar-track">
+                <div id="gnn-bar" class="bar-fill fill-gnn" style="width: 95%;"></div>
+              </div>
+            </div>
+
+            <div style="font-size: 0.78rem; color: var(--text-dim); background: rgba(0,0,0,0.2); padding: 0.75rem; border-radius: 8px;">
+              <strong>Model Consensus:</strong> <span id="res-consensus">All 3 models flag this example. Model agreement is not evidence of data theft.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Suspicious Users Table -->
+    <div>
+      <div class="section-title">
+        <span>Highest-Scored Users (anomaly ranking, not confirmed insiders)</span>
+      </div>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>User ID</th>
+              <th>Mean Risk Score</th>
+              <th>Max Risk Score</th>
+              <th>Total Sessions</th>
+              <th>Threat Level</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>#1</td>
+              <td style="color: #f87171; font-weight: 700;">AVM0947</td>
+              <td>0.601151</td>
+              <td>0.689890</td>
+              <td>375</td>
+              <td><span class="badge-risk" style="background: rgba(239, 68, 68, 0.2); color: #f87171;">HIGH / CRITICAL</span></td>
+            </tr>
+            <tr>
+              <td>#2</td>
+              <td style="color: #fbbf24; font-weight: 700;">MLL0598</td>
+              <td>0.493267</td>
+              <td>0.524855</td>
+              <td>346</td>
+              <td><span class="badge-risk" style="background: rgba(245, 158, 11, 0.2); color: #fbbf24;">HIGH</span></td>
+            </tr>
+            <tr>
+              <td>#3</td>
+              <td style="color: #fbbf24; font-weight: 700;">BRM0995</td>
+              <td>0.486928</td>
+              <td>0.645811</td>
+              <td>642</td>
+              <td><span class="badge-risk" style="background: rgba(245, 158, 11, 0.2); color: #fbbf24;">HIGH</span></td>
+            </tr>
+            <tr>
+              <td>#4</td>
+              <td>MSS0001</td>
+              <td>0.474922</td>
+              <td>0.539134</td>
+              <td>614</td>
+              <td><span class="badge-risk" style="background: rgba(245, 158, 11, 0.2); color: #fbbf24;">HIGH</span></td>
+            </tr>
+            <tr>
+              <td>#5</td>
+              <td>ZKS0899</td>
+              <td>0.444803</td>
+              <td>0.525328</td>
+              <td>385</td>
+              <td><span class="badge-risk" style="background: rgba(59, 130, 246, 0.2); color: #60a5fa;">MEDIUM</span></td>
+            </tr>
+            <tr>
+              <td>#6</td>
+              <td>BJM0111</td>
+              <td>0.431801</td>
+              <td>0.525114</td>
+              <td>442</td>
+              <td><span class="badge-risk" style="background: rgba(59, 130, 246, 0.2); color: #60a5fa;">MEDIUM</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Visualizations Tab Gallery -->
+    <div>
+      <div class="section-title">
+        <span>Deep Learning Training & Validation Reports</span>
+      </div>
+      <div class="simulator-panel" style="padding: 1.5rem;">
+        <div class="tab-header">
+          <button class="tab-btn active" onclick="switchTab('tab-cnn')">CNN Loss Curve</button>
+          <button class="tab-btn" onclick="switchTab('tab-cnn-dist')">CNN Error Distribution</button>
+          <button class="tab-btn" onclick="switchTab('tab-gnn')">GNN Loss Curve</button>
+          <button class="tab-btn" onclick="switchTab('tab-lstm')">LSTM Loss Curve</button>
+          <button class="tab-btn" onclick="switchTab('tab-fusion')">Fusion Risk Score Dist</button>
+          <button class="tab-btn" onclick="switchTab('tab-shap')">SHAP Global Importance</button>
+        </div>
+
+        <div id="tab-cnn" class="tab-content active">
+          <img class="chart-img" src="/reports/cnn_loss_curve.png" alt="CNN Loss Curve" onerror="this.onerror=null; this.src='../reports/cnn_loss_curve.png';">
+        </div>
+        <div id="tab-cnn-dist" class="tab-content">
+          <img class="chart-img" src="/reports/cnn_reconstruction_error_dist.png" alt="CNN Error Distribution" onerror="this.onerror=null; this.src='../reports/cnn_reconstruction_error_dist.png';">
+        </div>
+        <div id="tab-gnn" class="tab-content">
+          <img class="chart-img" src="/reports/gnn_loss_curve.png" alt="GNN Loss Curve" onerror="this.onerror=null; this.src='../reports/gnn_loss_curve.png';">
+        </div>
+        <div id="tab-lstm" class="tab-content">
+          <img class="chart-img" src="/reports/lstm_loss_curve.png" alt="LSTM Loss Curve" onerror="this.onerror=null; this.src='../reports/lstm_loss_curve.png';">
+        </div>
+        <div id="tab-fusion" class="tab-content">
+          <img class="chart-img" src="/reports/fusion_score_distribution.png" alt="Fusion Distribution" onerror="this.onerror=null; this.src='../reports/fusion_score_distribution.png';">
+        </div>
+        <div id="tab-shap" class="tab-content">
+          <img class="chart-img" src="/reports/shap_global_importance.png" alt="SHAP Importance" onerror="this.onerror=null; this.src='../reports/shap_global_importance.png';">
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <p>AI Insider Threat Detection System &bull; CNN + GNN + RNN Deep Learning Triad &bull; Localhost Dashboard</p>
+  </footer>
+
+  <script>
+    const SESSIONS_DATA = {
+      threat_critical: {
+        sid: 'fc72a91f-3c0b-4819-a868-b7740e53a5c1',
+        user: 'AVM0947',
+        pc: 'PC-0285',
+        events: '35 steps',
+        breakdown: '18 File Access, 7 USB Insert, 7 USB Remove, 1 Email',
+        timing: 'In-Hours Workday',
+        composite: 'Composite Risk Score: 0.954 / 1.000 (illustrative)',
+        level: 'ILLUSTRATIVE: HIGH SCORE',
+        bannerClass: 'CRITICAL',
+        cnnScore: '0.1050',
+        cnnThreshold: '0.0609',
+        cnnFlag: true,
+        cnnBar: '86%',
+        rnnScore: '0.8064',
+        rnnThreshold: '0.3077',
+        rnnFlag: true,
+        rnnBar: '100%',
+        gnnScore: '0.0475',
+        gnnThreshold: '0.0204',
+        gnnFlag: true,
+        gnnBar: '95%',
+        consensus: 'All 3 models flag this example. Model agreement is not evidence of data theft.'
+      },
+      threat_high: {
+        sid: '2d48e664-6bea-4678-bf6e-a2267566cb73',
+        user: 'AVM0947',
+        pc: 'PC-0285',
+        events: '37 steps',
+        breakdown: '23 File Access, 6 USB Insert, 6 USB Remove',
+        timing: 'In-Hours Workday',
+        composite: 'Composite Risk Score: 0.691 / 1.000',
+        level: 'ILLUSTRATIVE: HIGH SCORE',
+        bannerClass: 'HIGH',
+        cnnScore: '0.0122',
+        cnnThreshold: '0.0609',
+        cnnFlag: false,
+        cnnBar: '20%',
+        rnnScore: '0.5935',
+        rnnThreshold: '0.3077',
+        rnnFlag: true,
+        rnnBar: '75%',
+        gnnScore: '0.0475',
+        gnnThreshold: '0.0204',
+        gnnFlag: true,
+        gnnBar: '95%',
+        consensus: '2 of 3 models (RNN and GNN) flag this example.'
+      },
+      normal_day: {
+        sid: '988edc6e-aae8-4d32-9cb7-75b8e906103b',
+        user: 'ASM0575',
+        pc: 'PC-1165',
+        events: '3 steps',
+        breakdown: '1 Logon, 1 Email Sent, 1 Logoff',
+        timing: 'In-Hours Workday',
+        composite: 'Composite Risk Score: 0.121 / 1.000',
+        level: 'ILLUSTRATIVE: LOW SCORE',
+        bannerClass: 'LOW',
+        cnnScore: '0.0064',
+        cnnThreshold: '0.0609',
+        cnnFlag: false,
+        cnnBar: '10%',
+        rnnScore: '0.0043',
+        rnnThreshold: '0.3077',
+        rnnFlag: false,
+        rnnBar: '3%',
+        gnnScore: '0.0122',
+        gnnThreshold: '0.0204',
+        gnnFlag: false,
+        gnnBar: '25%',
+        consensus: '0 of 3 models flag this example.'
+      },
+      normal_email: {
+        sid: '29de2414-e341-4cfa-811c-d7168d6cae13',
+        user: 'SNC0187',
+        pc: 'PC-4753',
+        events: '5 steps',
+        breakdown: '1 Logon, 3 Email Sent, 1 Logoff',
+        timing: 'In-Hours Workday',
+        composite: 'Composite Risk Score: 0.070 / 1.000',
+        level: 'ILLUSTRATIVE: LOW SCORE',
+        bannerClass: 'LOW',
+        cnnScore: '0.0032',
+        cnnThreshold: '0.0609',
+        cnnFlag: false,
+        cnnBar: '5%',
+        rnnScore: '0.0014',
+        rnnThreshold: '0.3077',
+        rnnFlag: false,
+        rnnBar: '2%',
+        gnnScore: '0.0073',
+        gnnThreshold: '0.0204',
+        gnnFlag: false,
+        gnnBar: '15%',
+        consensus: '0 of 3 models flag this example.'
+      }
+    };
+
+    function selectSession(key) {
+      document.querySelectorAll('.sim-btn').forEach(b => b.classList.remove('active'));
+      event.target.classList.add('active');
+
+      const data = SESSIONS_DATA[key];
+      if (!data) return;
+
+      document.getElementById('res-sid').textContent = data.sid.substring(0, 15) + '...';
+      document.getElementById('res-user').textContent = data.user;
+      document.getElementById('res-pc').textContent = data.pc;
+      document.getElementById('res-events').textContent = data.events;
+      document.getElementById('res-breakdown').textContent = data.breakdown;
+      document.getElementById('res-timing').textContent = data.timing;
+
+      const banner = document.getElementById('res-banner');
+      banner.className = 'risk-banner ' + data.bannerClass;
+      document.getElementById('res-level').textContent = data.level;
+      document.getElementById('res-composite').textContent = data.composite;
+
+      document.getElementById('cnn-score-text').innerHTML = `${data.cnnScore} / Cutoff: ${data.cnnThreshold} &middot; <strong style="color: ${data.cnnFlag ? '#f87171' : '#34d399'};">${data.cnnFlag ? 'FLAGGED' : 'NORMAL'}</strong>`;
+      document.getElementById('cnn-bar').style.width = data.cnnBar;
+
+      document.getElementById('rnn-score-text').innerHTML = `${data.rnnScore} / Cutoff: ${data.rnnThreshold} &middot; <strong style="color: ${data.rnnFlag ? '#f87171' : '#34d399'};">${data.rnnFlag ? 'FLAGGED' : 'NORMAL'}</strong>`;
+      document.getElementById('rnn-bar').style.width = data.rnnBar;
+
+      document.getElementById('gnn-score-text').innerHTML = `${data.gnnScore} / Cutoff: ${data.gnnThreshold} &middot; <strong style="color: ${data.gnnFlag ? '#f87171' : '#34d399'};">${data.gnnFlag ? 'FLAGGED' : 'NORMAL'}</strong>`;
+      document.getElementById('gnn-bar').style.width = data.gnnBar;
+
+      document.getElementById('res-consensus').textContent = data.consensus;
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      event.target.classList.add('active');
+      document.getElementById(tabId).classList.add('active');
+    }
+  </script>
+</body>
+</html>
