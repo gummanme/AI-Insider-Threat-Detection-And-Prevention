@@ -62,6 +62,9 @@ button.b:focus-visible,nav button:focus-visible{outline:2px solid var(--acc);out
 .queue{padding:12px 14px;border-bottom:1px solid #1e2a34}
 .queue .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
 .queue p{color:var(--mut);margin-top:2px}
+.action-result{margin:14px 0;padding:12px 14px;border:1px solid var(--acc);border-left:3px solid var(--acc);border-radius:6px;background:var(--panel2)}
+.action-result h3{font-size:17px;margin:3px 0 5px}
+.action-result p{color:var(--mut)}
 .queue.pend{border-left:3px solid var(--high)}
 .cd{font-variant-numeric:tabular-nums;color:var(--high);font-weight:600}
 .cd.late{color:var(--crit)}
@@ -103,6 +106,17 @@ body.embedded main{padding:4px 0 0;max-width:none}
 #login .demo.hide{display:none}
 #login .demo div{display:flex;gap:8px;flex-wrap:wrap}
 @media(prefers-reduced-motion:reduce){#drawer{transition:none}}
+/* model evidence (explainability) in the alert drawer */
+.xbars{display:grid;gap:6px;margin:6px 0 4px}
+.xbar{display:grid;grid-template-columns:150px 1fr 52px;align-items:center;gap:8px;font-size:13px}
+.xl{color:var(--tx)}.xflag{color:var(--high);font-weight:600;font-size:11px;margin-left:4px}
+.xt{height:8px;background:var(--panel2);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.xt i{display:block;height:100%;background:var(--acc)}.xt i.fin{background:var(--high)}
+.xv{font-variant-numeric:tabular-nums;color:var(--mut);text-align:right}
+.xshap{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;font-size:12.5px}.xshap th:nth-child(1){width:44%}.xshap th:nth-child(2){width:16%}.xshap td:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xshap th,.xshap td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}
+.xsb{display:inline-block;height:7px;border-radius:3px;vertical-align:middle;min-width:2px;max-width:48px}.xdir{font-size:11px;color:var(--mut)}
+.xsb.up{background:var(--crit)}.xsb.down{background:var(--low)}
+.xexp{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:13px}
 </style>
 </head>
 <body>
@@ -168,7 +182,7 @@ body.embedded main{padding:4px 0 0;max-width:none}
   <section id="prevention" class="hide">
     <div class="grid2">
       <div class="stack">
-        <div class="card"><h3>Awaiting confirmation <small>staged actions · suspensions are never automatic</small></h3><div id="pPending"></div></div>
+        <div class="card"><h3>Awaiting confirmation <small>permitted analyst actions run immediately; suspensions are never automatic; staged actions need the listed approval</small></h3><div id="pPending"></div></div>
         <div class="card"><h3>Awaiting response</h3><div id="pQueue"></div></div>
       </div>
       <div class="card"><h3>Action log</h3><div id="pLog"></div></div>
@@ -225,7 +239,7 @@ const ACTIONS={
   block_device:['Block device','b','Blocked device used by','/actions/block-device'],
   dismiss:['Mark false positive','b','Dismissed alert for','/actions/mark-false-positive']
 };
-const S={alerts:[],activity:[],log:[],pending:[],stats:null,live:false,transport:'',op:null,tok:null,refresh:null,ws:null,demo:false};
+const S={alerts:[],activity:[],log:[],pending:[],stats:null,live:false,transport:'',op:null,tok:null,refresh:null,ws:null,demo:false,selectedActionId:null};
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ago=t=>{if(!t)return '';const m=Math.round((Date.now()-new Date(t))/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
@@ -388,13 +402,19 @@ async function act(id,action){
   if(S.demo){a.status=action==='dismiss'?'dismissed':'contained';
     S.log.unshift({id:Date.now(),time:new Date().toISOString(),user:a.user,text:label,status:'executed',automatic:false,requested_by:'demo',created_at:new Date().toISOString()});
     toast(label+': done (demo)');render();return}
+  let selectedActionId=null;
   try{
     const body=action==='dismiss'?{alert_id:a.id}:{alert_id:a.id,user_id:a.user,device_id:a.device||undefined};
     const r=await api(CONFIG.V1+route,{method:'POST',body:JSON.stringify(body)});
-    toast(r.staged?'Staged: '+(r.message||'needs sign-off'):label+': done');
+    selectedActionId=r.action&&r.action.id;
+    const needed=r.action&&Number(r.action.requires_approvals)||0;
+    toast(r.staged
+      ? needed>1?'Submitted for two-person approval; it will run after both approvals.':`Submitted for ${r.action&&r.action.required_role||'SOC'} approval; it has not executed yet.`
+      :label+': done');
     if(action==='dismiss'&&r.undone_actions&&r.undone_actions.length)toast('Marked false positive; '+r.undone_actions.length+' automatic action(s) rolled back');
   }catch(e){toast(errText(e))}
   await reloadNow();
+  if(selectedActionId!=null)await openDrawer(a.id,selectedActionId);
 }
 const errText=e=>e instanceof ApiError?(typeof e.detail==='string'?e.detail:(e.detail&&e.detail.message)||'Request failed ('+e.status+')'):'Cannot reach the backend.';
 async function reloadNow(){try{await loadAll()}catch(e){}render()}
@@ -447,13 +467,18 @@ function render(){
     <td class="st ${esc(a.status)}">${esc(a.status)}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">No alerts match these filters.</td></tr>';
 
   renderIncidents();
-  const myRank=ROLE_RANK[S.op&&S.op.role]||99;
+  const myRank=ROLE_RANK[S.op&&S.op.role]??0;
   $('#pPending').innerHTML=pend.length?pend.map(p=>{
-    const can=myRank>=(ROLE_RANK[p.required_role]||1);
-    const got=(p.approvers||[]).length;
+    const approvers=Array.isArray(p.approvers)?p.approvers:[];
+    const got=approvers.length;
+    const alreadyApproved=!!(S.op&&S.op.username&&approvers.includes(S.op.username));
+    const can=myRank>=(ROLE_RANK[p.required_role]??Infinity)&&!alreadyApproved;
+    const approvalText=p.requires_approvals>1
+      ? `two-person rule · ${got}/${p.requires_approvals} approved${alreadyApproved?'; your approval is recorded; waiting for another approver':''}`
+      : `needs ${p.required_role}`;
     return `<div class="queue pend"><div><span class="sev ${esc(p.severity||'high')}">${esc(p.severity||'staged')}</span> <b>${esc(p.user)}</b>: ${esc(p.text)} ${p.automatic?'<span class="tag auto">auto-proposed</span>':'<span class="tag">requested by '+esc(p.requested_by)+'</span>'}</div>
-      <p>${esc(p.reason)} · needs ${esc(p.required_role)}${p.requires_approvals>1?' · approvals '+got+'/'+p.requires_approvals+' (two-person rule)':''} · expires in ${cd(p.expires_at)}</p>
-      <div class="acts"><button class="b ok" data-op="approve" data-id="${esc(p.id)}" ${can?'':'disabled title="Requires '+esc(p.required_role)+'"'}>Confirm</button>
+      <p>${esc(p.reason)} · ${esc(approvalText)} · expires in ${cd(p.expires_at)}</p>
+      <div class="acts"><button class="b ok" data-op="approve" data-id="${esc(p.id)}" ${can?'':`disabled title="${alreadyApproved?'Your approval is recorded; a different SOC operator must confirm':'Requires '+esc(p.required_role)}"`}>Confirm</button>
       <button class="b no" data-op="reject" data-id="${esc(p.id)}">Reject</button></div></div>`}).join('')
     :'<div class="empty">Nothing waiting for confirmation.</div>';
 
@@ -482,9 +507,9 @@ setInterval(()=>{
 },1000);
 
 /* ---------- drawer ---------- */
-async function openDrawer(id){
+async function openDrawer(id,actionId=null){
   const a=S.alerts.find(x=>x.id==id);if(!a)return;
-  S.drawerAlert=id;S.drawerIncident=null;
+  S.drawerAlert=id;S.drawerIncident=null;S.selectedActionId=actionId;
   $('#drawer').innerHTML=drawerHtml(a,null);$('#drawer').classList.add('open');$('#dClose').focus();
   await refreshDrawer();
 }
@@ -497,8 +522,11 @@ async function refreshDrawer(){
     const d=await api(CONFIG.V1+'/alerts/'+id);
     if(S.drawerAlert!==id||!$('#drawer').classList.contains('open'))return;
     const a=S.alerts.find(x=>x.id==id)||d.alert||d;
+    S.explain=S.explain||{};
+    if(!S.explain[id]){try{S.explain[id]=await api(CONFIG.V1+'/alerts/'+id+'/explanation')}catch(e){S.explain[id]={available:false,reason:'Explanation unavailable: '+errText(e)}}}
+    if(S.drawerAlert!==id||!$('#drawer').classList.contains('open'))return;
     const focusedOp=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#drawer')?document.activeElement.dataset.id:null;
-    $('#drawer').innerHTML=drawerHtml(a,d.actions||[]);
+    $('#drawer').innerHTML=drawerHtml(a,d.actions||[],{incident:d.incident_id,expl:S.explain[id],actionId:S.selectedActionId});
     const back=(focusedOp&&$('#drawer [data-id="'+focusedOp+'"]'))||$('#dClose');if(back)back.focus();
   }catch(e){}
 }
@@ -566,18 +594,43 @@ async function incidentOp(id,op){
   catch(e){toast(errText(e))}
   await reloadNow();await refreshIncident(false);
 }
-function drawerHtml(a,actions){
-  const acts=actions&&actions.length?`<h3>Actions on this alert</h3><ul>${actions.map(x=>`<li>${esc(x.text)} · <span class="st ${esc(x.status)}">${esc(x.status)}</span> · ${x.automatic?'automatic':'manual'}${x.status==='executed'?` <button class="b" data-op="undo" data-id="${esc(x.id)}">Undo</button>`:''}${x.status==='pending'?' · '+cd(x.expires_at):''}</li>`).join('')}</ul>`:'';
+/* Explainability (model evidence) for an alert: per-model scores, SHAP top features, graph context, grounded text. */
+const SCORE_LABEL={if_score_norm:'Isolation Forest',lstm_score_norm:'LSTM (sequence)',gnn_score_norm:'GNN (graph)',cnn_score_norm:'CNN',final_risk_score:'Fusion (final)'};
+function explainHtml(x){
+  if(!x)return '<h3>Model evidence</h3><p class="muted">Loading explanation…</p>';
+  const sc=x.model_scores||{},fl=x.model_flags||{};
+  const keys=Object.keys(SCORE_LABEL).filter(k=>sc[k]!==undefined&&sc[k]!==null);
+  const bars=keys.length?`<div class="xbars">${keys.map(k=>{const v=Math.max(0,Math.min(1,+sc[k]||0));const flag={if_score_norm:fl.if,lstm_score_norm:fl.lstm,gnn_score_norm:fl.gnn}[k];
+    return `<div class="xbar"><span class="xl">${SCORE_LABEL[k]}${flag?' <b class="xflag">flagged</b>':''}</span><span class="xt"><i style="width:${(v*100).toFixed(1)}%" class="${k==='final_risk_score'?'fin':''}"></i></span><span class="xv">${v.toFixed(3)}</span></div>`}).join('')}</div>`:'';
+  const shap=(x.shap||[]).slice().sort((p,q)=>Math.abs(+q.contribution||0)-Math.abs(+p.contribution||0)).slice(0,8);
+  const maxc=Math.max(...shap.map(f=>Math.abs(+f.contribution||0)),1e-9);
+  const shapHtml=shap.length?`<table class="xshap"><thead><tr><th>Feature</th><th>Value</th><th>SHAP impact</th></tr></thead><tbody>${shap.map(f=>{const c=+f.contribution||0,dir=String(f.direction||'').toLowerCase(),up=dir?dir.startsWith('anom'):c<0;  /* IF: negative SHAP = more anomalous */
+    return `<tr><td>${esc(f.feature)}</td><td>${esc(+(+f.feature_value).toFixed(3))}</td><td><span class="xsb ${up?'up':'down'}" style="width:${(Math.abs(c)/maxc*48).toFixed(0)}px"></span> ${c.toFixed(3)} <span class="xdir">${up?'→ anomaly':'→ normal'}</span></td></tr>`}).join('')}</tbody></table>`
+    :`<p class="muted">${x.available?'SHAP values were pre-computed for a sample of 2,000 sessions; this session is not in that sample.':esc(x.reason||'No model explanation for this alert.')}</p>`;
+  const g=x.graph||{},b=x.behaviour||{};
+  const ctx=(g.user_historical_pcs!=null||b.session_event_count!=null)?`<p class="muted">Graph context: user has used ${esc(g.user_historical_pcs??'?')} PCs historically; this PC is used by ${esc(g.pc_historical_users??'?')} users. Session events: ${esc(b.session_event_count??'?')}.</p>`:'';
+  return `<h3>Model evidence</h3>${bars}${x.session_id?`<p class="muted">Scored session ${esc(String(x.session_id).slice(0,8))}…</p>`:''}
+    <h4 style="margin:10px 0 4px">Top SHAP features (Isolation Forest)</h4>${shapHtml}${ctx}
+    ${x.explanation?`<h4 style="margin:10px 0 4px">Grounded explanation</h4><p class="xexp">${esc(x.explanation)}</p>`:''}`;
+}
+function drawerHtml(a,actions,extra){
+  extra=extra||{};
+  const orderedActions=actions&&actions.length?[...actions].sort((x,y)=>Number(y.id)-Number(x.id)):[];
+  const selectedAction=orderedActions.find(x=>String(x.id)===String(extra.actionId));
+  const actionState=selectedAction&&selectedAction.status==='pending'?'Waiting for approval.':selectedAction&&selectedAction.status==='executed'?'Action completed.':selectedAction?`Action ${selectedAction.status}.`:'';
+  const selectedView=selectedAction?`<div class="action-result"><p>Selected action</p><h3>${esc(selectedAction.text)}</h3><p>Status: <span class="st ${esc(selectedAction.status)}">${esc(selectedAction.status)}</span> · ${esc(actionState)}</p></div>`:'';
+  const acts=orderedActions.length?`<h3>Actions on this alert</h3><ul>${orderedActions.map(x=>`<li>${esc(x.text)} · <span class="st ${esc(x.status)}">${esc(x.status)}</span> · ${x.automatic?'automatic':'manual'}${x.status==='executed'?` <button class="b" data-op="undo" data-id="${esc(x.id)}">Undo</button>`:''}${x.status==='pending'?' · '+cd(x.expires_at):''}</li>`).join('')}</ul>`:'';
   return `<button class="b" id="dClose">Close</button>
     <h2>${esc(a.threat)}</h2><span class="sev ${esc(a.severity)}">${esc(a.severity)}</span>
     <dl><dt>User</dt><dd>${esc(a.user)}</dd><dt>Detected</dt><dd>${new Date(a.time).toLocaleString()}</dd>
     <dt>Risk score</dt><dd>${+a.score}/100${a.user_risk!==undefined?' (user rolling risk '+a.user_risk+')':''}</dd><dt>Model</dt><dd>${esc(a.model||'n/a')}${a.confidence?' ('+Math.round(a.confidence*100)+'% confidence)':''}</dd>
-    <dt>Source IP</dt><dd>${esc(a.source_ip||'n/a')}</dd><dt>Device</dt><dd>${esc(a.device||'n/a')}</dd><dt>Status</dt><dd>${esc(a.status)}</dd></dl>
+    <dt>Source IP</dt><dd>${esc(a.source_ip||'n/a')}</dd><dt>Device</dt><dd>${esc(a.device||'n/a')}</dd><dt>Status</dt><dd>${esc(a.status)}</dd>${extra.incident?`<dt>Incident</dt><dd><a class="emp" data-incopen="${esc(extra.incident)}">#${esc(extra.incident)} (open incident view)</a></dd>`:''}</dl>
     <h3>Why it was flagged</h3><ul>${(a.indicators&&a.indicators.length?a.indicators:['No indicators provided']).map(i=>`<li>${esc(i)}</li>`).join('')}</ul>
-    ${acts}
+    ${explainHtml(extra.expl)}
+    ${selectedView}${acts}
     ${a.status==='open'?`<h3>Respond</h3><div class="acts" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${Object.keys(ACTIONS).map(k=>`<button class="b ${ACTIONS[k][1]==='danger'?'danger':''}" data-act="${k}" data-id="${esc(a.id)}">${ACTIONS[k][0]}</button>`).join('')}</div>`:''}`;
 }
-function closeDrawer(){S.drawerAlert=null;S.drawerIncident=null;$('#drawer').classList.remove('open');$('#drawer').classList.remove('wide')}
+function closeDrawer(){S.drawerAlert=null;S.drawerIncident=null;S.selectedActionId=null;$('#drawer').classList.remove('open');$('#drawer').classList.remove('wide')}
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',3200)}
 
 /* ---------- events ---------- */
@@ -591,6 +644,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.dec)return decide(t.dataset.id,t.dataset.dec);
   if(t.dataset.op)return actionOp(t.dataset.id,t.dataset.op);
   if(t.dataset.iop)return incidentOp(t.dataset.id,t.dataset.iop);
+  if(t.dataset.incopen){e.preventDefault();$('#drawer').classList.add('wide');return openIncident(t.dataset.incopen)}
   if(t.dataset.alert){e.preventDefault();S.drawerIncident=null;$('#drawer').classList.remove('wide');return openDrawer(t.dataset.alert)}
   if(t.id==='dClose')return closeDrawer();
   if(t.dataset.emp)return openEmployee(t.dataset.emp);

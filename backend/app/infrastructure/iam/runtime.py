@@ -15,6 +15,7 @@ from backend.app.application.iam.enforcement import EnforcementService
 from backend.app.application.iam.iam_auth import IamAuthService
 from backend.app.application.iam.ingest import IngestService
 from backend.app.application.iam.soc_auth import SocAuthService
+from backend.app.application.iam.soc_mfa import SocMfaService
 from backend.app.domain.iam.clock import utcnow
 from backend.app.domain.iam.entities import IngestAlert
 from backend.app.infrastructure.iam.container import IamContainer
@@ -34,6 +35,7 @@ class IamRuntime:
     authz: AuthzService
     approvals: ApprovalService
     soc_auth: SocAuthService
+    soc_mfa: SocMfaService            # D3.3: operator MFA foundations (not enforced yet)
     tasks: list[asyncio.Task] = field(default_factory=list)
     # Phase B: shadow-mode detection (ShadowScoringService) or None when no model is loaded / DETECTION_MODE=off.
     shadow: object | None = None
@@ -44,7 +46,7 @@ class IamRuntime:
         return cls(
             container=container, enforcement=enforcement, ingest=IngestService(container, enforcement),
             auth=IamAuthService(container), authz=AuthzService(container), approvals=ApprovalService(container),
-            soc_auth=SocAuthService(container),
+            soc_auth=SocAuthService(container), soc_mfa=SocMfaService(container),
         )
 
     # ---------------------------------------------------------------- workers

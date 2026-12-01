@@ -8,9 +8,10 @@ import re
 # Phase D3.2: never write credentials to logs. Covers query strings (e.g. an old client still opening
 # /ws?token=...), Authorization/Bearer values and JWT-shaped strings anywhere in a log line.
 _SECRET_PATTERNS = [
-    (re.compile(r"(?i)\b(token|ticket|access_token|refresh_token|claim_token|password|code)=([^&\s\"'\]]+)"),
+    (re.compile(r"(?i)\b(token|ticket|access_token|refresh_token|claim_token|password|code|secret|recovery_code|enrollment_code|challenge)=([^&\s\"'\]]+)"),
      r"\1=[REDACTED]"),
     (re.compile(r"(?i)\b(bearer\s+)[A-Za-z0-9._~+/=\-]+"), r"\1[REDACTED]"),
+    (re.compile(r"(?i)otpauth://\S+"), "otpauth://[REDACTED]"),          # D3.3: authenticator setup links
     (re.compile(r"eyJ[A-Za-z0-9_\-]{5,}\.[A-Za-z0-9_\-]{5,}\.[A-Za-z0-9_\-]{5,}"), "[REDACTED_JWT]"),
 ]
 
@@ -21,11 +22,16 @@ def redact(text: str) -> str:
     return text
 
 
+# Structured-log fields whose VALUE is always a credential (D3.3), whatever it looks like.
+_SECRET_FIELDS = {"token", "ticket", "access_token", "refresh_token", "claim_token", "password", "secret",
+                  "totp_code", "code", "recovery_code", "recovery_codes", "enrollment_code", "challenge", "otpauth_uri"}
+
+
 def _redact_value(value):
     if isinstance(value, str):
         return redact(value)
     if isinstance(value, dict):
-        return {k: _redact_value(v) for k, v in value.items()}
+        return {k: ("[REDACTED]" if str(k).lower() in _SECRET_FIELDS else _redact_value(v)) for k, v in value.items()}
     if isinstance(value, (list, tuple)):
         return type(value)(_redact_value(v) for v in value)
     return value

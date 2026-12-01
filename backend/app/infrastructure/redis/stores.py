@@ -373,3 +373,55 @@ class EventBus:
         finally:
             await pubsub.unsubscribe(EVENT_CHANNEL)
             await pubsub.aclose()
+
+
+class SocMfaChallengeStore:
+    """Short-lived MFA challenges for SOC operators (Phase D3.3). Only the SHA-256 of a challenge is a key.
+
+    socmfach:<sha256>        hash: username, kind (verify | enroll), attempts, plus for `enroll` the pending secret
+                             (encrypted by the caller) and the enrollment-code row id; expires after its TTL.
+    socmfach_lock:<sha256>   held for a few seconds while one request checks a code, so two concurrent requests can
+                             never both pass the same challenge (the loser is told the challenge is busy/used).
+    """
+
+    PREFIX = "socmfach:"
+    LOCK = "socmfach_lock:"
+
+    def __init__(self, redis) -> None:
+        self.r = redis
+
+    @staticmethod
+    def _h(challenge: str) -> str:
+        import hashlib
+        return hashlib.sha256((challenge or "").encode("utf-8")).hexdigest()
+
+    async def issue(self, username: str, kind: str, ttl_seconds: int, extra: dict[str, str] | None = None) -> str:
+        import secrets
+        challenge = secrets.token_urlsafe(32)
+        key = self.PREFIX + self._h(challenge)
+        await self.r.hset(key, mapping={"username": username, "kind": kind, "attempts": "0", **(extra or {})})
+        await self.r.expire(key, ttl_seconds)
+        return challenge
+
+    async def get(self, challenge: str) -> dict[str, str] | None:
+        data = await self.r.hgetall(self.PREFIX + self._h(challenge))
+        return {_s(k): _s(v) for k, v in data.items()} if data else None
+
+    async def claim(self, challenge: str, hold_seconds: int = 10) -> bool:
+        """Exclusive right to check a code for this challenge (SET NX). False = another request holds it."""
+        return bool(await self.r.set(self.LOCK + self._h(challenge), "1", nx=True, ex=hold_seconds))
+
+    async def release(self, challenge: str) -> None:
+        await self.r.delete(self.LOCK + self._h(challenge))
+
+    async def fail(self, challenge: str, max_attempts: int) -> int:
+        """Count a wrong code; at the limit the challenge is destroyed. Returns the attempts so far."""
+        key = self.PREFIX + self._h(challenge)
+        n = int(await self.r.hincrby(key, "attempts", 1))
+        if n >= max_attempts:
+            await self.r.delete(key)
+        return n
+
+    async def consume(self, challenge: str) -> bool:
+        """Destroy the challenge after success. True only for the caller that actually deleted it."""
+        return bool(await self.r.delete(self.PREFIX + self._h(challenge)))

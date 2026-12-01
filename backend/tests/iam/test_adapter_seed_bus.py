@@ -179,6 +179,10 @@ def test_production_refuses_demo_secrets():
         Settings(**base)
     ok = dict(base, SERVICE_API_KEY="s" * 32, SOC_SEED_PASSWORD="n" * 20, ORG_SEED_PASSWORD="m" * 20,
               IAM_DEMO_ENDPOINTS=False)
+    with pytest.raises(ValueError, match="SOC_MFA_ENCRYPTION_KEY"):      # D3.3: production needs the MFA key
+        Settings(**ok)
+    from backend.app.infrastructure.security.mfa_crypto import generate_key
+    ok["SOC_MFA_ENCRYPTION_KEY"] = generate_key("k1")
     assert Settings(**ok).ENV == "production"
     with pytest.raises(ValueError, match="DEMO_ENDPOINTS"):
         Settings(**{**ok, "IAM_DEMO_ENDPOINTS": True})

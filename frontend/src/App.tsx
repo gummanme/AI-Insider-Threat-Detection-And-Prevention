@@ -1,12 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import Sidebar from './components/common/Sidebar';
 import Navbar from './components/common/Navbar';
-import ModelAnalytics from './pages/ModelAnalytics';
 import SocConsole from './pages/SocConsole';
 import Login from './pages/Login';
-import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthProvider } from './context/AuthContext';
+import { useAuth } from './context/useAuth';
 import { alertsService, threatsService } from './services/api';
 import type { AlertSession, ThreatSession } from './types';
+
+const ModelAnalytics = lazy(() => import('./pages/ModelAnalytics'));
 
 type PageId = 'dashboard' | 'analytics' | 'threats' | 'alerts' | 'graphrag' | 'soc';
 
@@ -68,7 +70,7 @@ function SessionTable({ items, onSelect }: { items: Array<ThreatSession | AlertS
   );
 }
 
-function ThreatsPage() {
+function ThreatsPage({ onInvestigate }: { onInvestigate: (sessionId: string) => void }) {
   const [risk, setRisk] = useState('');
   const [query, setQuery] = useState('');
   const [appliedQuery, setAppliedQuery] = useState('');
@@ -86,7 +88,7 @@ function ThreatsPage() {
       </div>
     </div>
     <DataState loading={loading} error={error} empty={!data?.items.length} onRetry={refresh}>
-      {data && <><SessionTable items={data.items} /><div className="table-footnote">Showing page {data.page} of {Math.max(data.total_pages, 1)} · {data.page_size} records per page</div></>}
+      {data && <><SessionTable items={data.items} onSelect={item => onInvestigate(item.session_id)} /><div className="table-footnote">Showing page {data.page} of {Math.max(data.total_pages, 1)} · {data.page_size} records per page</div></>}
     </DataState>
   </section>;
 }
@@ -128,26 +130,28 @@ function GraphRAGPage({ initialSessionId }: { initialSessionId: string }) {
         {data && <div className="investigation-grid">
           <article className="data-panel"><h2>Grounded explanation</h2><p>{data.explanation.grounded_explanation}</p><div className="evidence-meta">Risk <RiskTag level={data.explanation.risk_level} /> · Score {formatScore(data.explanation.final_risk_score)} · {data.explanation.model_agreement} models flagged</div></article>
           <article className="data-panel"><h2>Model scores</h2><dl className="metric-list">{Object.entries(data.context.model_scores).map(([key, value]) => <div key={key}><dt>{key.replace(/_/g, ' ')}</dt><dd>{key.includes('score') ? formatScore(value) : value}</dd></div>)}</dl></article>
-          <article className="data-panel"><h2>SHAP features</h2>{data.context.shap_evidence.top_features.length ? <div className="table-scroll"><table className="data-table"><thead><tr><th>Feature</th><th>Value</th><th>Contribution</th><th>Direction</th></tr></thead><tbody>{data.context.shap_evidence.top_features.map((feature, index) => <tr key={`${feature.feature}-${index}`}><td>{feature.feature}</td><td>{feature.feature_value}</td><td>{feature.contribution}</td><td>{feature.direction}</td></tr>)}</tbody></table></div> : <p className="muted-copy">No SHAP features were returned for this session.</p>}</article>
+          <article className="data-panel"><h2>SHAP features</h2>{data.context.shap_evidence.top_features.length ? <div className="table-scroll"><table className="data-table"><thead><tr><th>Feature</th><th>Value</th><th>Contribution</th><th>Direction</th></tr></thead><tbody>{[...data.context.shap_evidence.top_features].sort((x, y) => Math.abs(y.contribution) - Math.abs(x.contribution)).map((feature, index) => <tr key={`${feature.feature}-${index}`}><td>{feature.feature}</td><td>{Number(feature.feature_value).toLocaleString(undefined, { maximumFractionDigits: 3 })}</td><td>{Number(feature.contribution).toFixed(3)}</td><td><span className={`risk-tag risk-${feature.direction === 'anomalous' ? 'high' : 'low'}`}>{feature.direction}</span></td></tr>)}</tbody></table></div> : <p className="muted-copy">No SHAP features were returned for this session.</p>}</article>
           <article className="data-panel"><h2>Graph and behavior</h2><dl className="metric-list"><div><dt>User historical devices</dt><dd>{data.context.graph_evidence.relationships?.user_historical_pcs ?? 'Not available'}</dd></div><div><dt>Device historical users</dt><dd>{data.context.graph_evidence.relationships?.pc_historical_users ?? 'Not available'}</dd></div><div><dt>Events in session</dt><dd>{data.context.behavioral_evidence.session_event_count ?? 'Not available'}</dd></div><div><dt>Top SHAP features</dt><dd>{data.explanation.top_shap_features.join(', ') || 'Not available'}</dd></div></dl></article>
         </div>}
       </DataState>}
   </section>;
 }
 
-function DashboardPage({ navigate }: { navigate: (page: PageId) => void }) {
+function DashboardPage({ navigate, onInvestigate }: { navigate: (page: PageId) => void; onInvestigate: (sessionId: string) => void }) {
   const loader = React.useCallback(async () => {
-    const [threats, alerts] = await Promise.all([
-      threatsService.getThreats({ page: 1, page_size: 8 }), alertsService.getAlerts({ page: 1, page_size: 8 }),
+    const [threats, high, medium] = await Promise.all([
+      threatsService.getThreats({ page: 1, page_size: 8 }),
+      threatsService.getThreats({ page: 1, page_size: 1, risk_level: 'HIGH' }),
+      threatsService.getThreats({ page: 1, page_size: 1, risk_level: 'MEDIUM' }),
     ]);
-    return { threats, alerts };
+    return { threats, high: high.total, medium: medium.total };
   }, []);
   const { data, loading, error, refresh } = useRemoteData(loader);
   return <section className="content-section">
     <div className="section-toolbar"><div><h1>Threat activity</h1><p>Live summary of the latest risk-scored sessions and alerts</p></div><button className="secondary-button" onClick={refresh}>Refresh</button></div>
-    <DataState loading={loading} error={error} empty={!data || (!data.threats.total && !data.alerts.total)} onRetry={refresh}>
-      {data && <><div className="overview-stats"><button className="overview-stat" onClick={() => navigate('threats')}><span>Scored sessions</span><strong>{data.threats.total.toLocaleString()}</strong><small>All sessions with a model score</small></button><button className="overview-stat" onClick={() => navigate('alerts')}><span>Session records</span><strong>{data.alerts.total.toLocaleString()}</strong><small>Not alerts: SOC alerts are in the SOC Console</small></button><button className="overview-stat" onClick={() => navigate('analytics')}><span>Sessions loaded</span><strong>{data.threats.items.length.toLocaleString()}</strong><small>Explore model analytics</small></button></div>
-        <div className="data-panel"><div className="panel-heading"><div><h2>Highest-risk sessions</h2><p>Top records returned by the threat service</p></div><button className="text-button" onClick={() => navigate('threats')}>View all</button></div><SessionTable items={data.threats.items} /></div></>}
+    <DataState loading={loading} error={error} empty={!data || !data.threats.total} onRetry={refresh}>
+      {data && <><div className="overview-stats"><button className="overview-stat" onClick={() => navigate('threats')}><span>Sessions scored</span><strong>{data.threats.total.toLocaleString()}</strong><small>CERT r4.2 sessions scored by IF · LSTM · GNN · CNN fusion</small></button><button className="overview-stat" onClick={() => navigate('threats')}><span>High-risk sessions</span><strong>{data.high.toLocaleString()}</strong><small>{(data.high / Math.max(data.threats.total, 1) * 100).toFixed(2)}% of sessions · fusion score ≥ 0.50</small></button><button className="overview-stat" onClick={() => navigate('threats')}><span>Medium-risk sessions</span><strong>{data.medium.toLocaleString()}</strong><small>Fusion score 0.25–0.50 · live SOC alerts are in the SOC Console</small></button></div>
+        <div className="data-panel"><div className="panel-heading"><div><h2>Highest-risk sessions</h2><p>Click a session to open its investigation (SHAP, model scores, graph evidence)</p></div><button className="text-button" onClick={() => navigate('threats')}>View all</button></div><SessionTable items={data.threats.items} onSelect={item => onInvestigate(item.session_id)} /></div></>}
     </DataState>
   </section>;
 }
@@ -178,9 +182,9 @@ function AppShell() {
 
   const renderPage = () => {
     switch (activePage) {
-      case 'dashboard': return <DashboardPage navigate={setActivePage} />;
-      case 'analytics': return <ModelAnalytics />;
-      case 'threats': return <ThreatsPage />;
+      case 'dashboard': return <DashboardPage navigate={setActivePage} onInvestigate={navigateToInvestigation} />;
+      case 'analytics': return <Suspense fallback={<div className="state-message" role="status">Loading analytics…</div>}><ModelAnalytics /></Suspense>;
+      case 'threats': return <ThreatsPage onInvestigate={navigateToInvestigation} />;
       case 'alerts': return <AlertsPage onInvestigate={navigateToInvestigation} />;
       case 'graphrag': return <GraphRAGPage initialSessionId={investigationSession} />;
       case 'soc': return <SocConsole />;

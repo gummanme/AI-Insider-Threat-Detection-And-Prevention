@@ -20,6 +20,9 @@ pyarrow>=15.0.0
 # --- IAM / automated prevention layer ---
 redis>=5.0.0
 pyotp>=2.9.0
+# SOC operator MFA (Phase D3.3): AES-GCM encryption of TOTP secrets; server-side QR codes (no external service)
+cryptography>=44.0.0,<51
+segno>=1.6.1,<2
 pyyaml>=6.0.1
 # tests / local no-Docker mode
 aiosqlite>=0.19.0

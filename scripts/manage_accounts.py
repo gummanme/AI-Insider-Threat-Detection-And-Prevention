@@ -5,6 +5,7 @@
     python scripts/manage_accounts.py [--local] legacy-set-role EMAIL --role user|analyst|admin
     python scripts/manage_accounts.py [--local] legacy-deactivate EMAIL
     python scripts/manage_accounts.py [--local] legacy-activate EMAIL
+    python scripts/manage_accounts.py [--local] legacy-set-password EMAIL   (password prompted)
     python scripts/manage_accounts.py [--local] soc-set-passwords         (one new password for all SOC operators)
     python scripts/manage_accounts.py [--local] employee-set-passwords    (one new password for all employees)
     python scripts/manage_accounts.py employee-totp-uri USER_ID            (MFA enrolment for an authenticator app)
@@ -58,7 +59,7 @@ async def main() -> None:
         p = sub.add_parser(name)
         p.add_argument("email")
         p.add_argument("--role", choices=ROLES, required=True)
-    for name in ("legacy-deactivate", "legacy-activate"):
+    for name in ("legacy-deactivate", "legacy-activate", "legacy-set-password"):
         sub.add_parser(name).add_argument("email")
     sub.add_parser("soc-set-passwords")
     sub.add_parser("employee-set-passwords")
@@ -66,16 +67,24 @@ async def main() -> None:
                    ).add_argument("user_id")
     a = ap.parse_args()
 
+    url = settings.DATABASE_URL.replace("@postgres:", "@localhost:") if a.local else settings.DATABASE_URL
+
     if a.cmd == "employee-totp-uri":
         # With IAM_DEMO_ENDPOINTS off, MFA challenges are answered from a real authenticator app.
+        # Use the secret the server actually checks (org_users.totp_secret). Re-deriving it from SECRET_KEY is wrong
+        # once SECRET_KEY has been rotated, because the stored secrets were derived from the key in use at seeding.
         import pyotp
-        from backend.app.application.iam.iam_auth import derive_totp_secret
-        secret = derive_totp_secret(settings.SECRET_KEY, a.user_id.upper())
+        engine = create_async_engine(url)
+        async with engine.connect() as conn:
+            secret = (await conn.execute(text("SELECT totp_secret FROM org_users WHERE user_id = :u"),
+                                         {"u": a.user_id.upper()})).scalar()
+        await engine.dispose()
+        if not secret:
+            sys.exit(f"No employee {a.user_id.upper()} (or no MFA secret stored).")
         print(pyotp.TOTP(secret).provisioning_uri(name=a.user_id.upper(), issuer_name="AI-ITDPS demo"))
         print("Open this URI as a QR code (or paste the secret) in an authenticator app. Treat it like a password.")
         return
 
-    url = settings.DATABASE_URL.replace("@postgres:", "@localhost:") if a.local else settings.DATABASE_URL
     engine = create_async_engine(url)
     async with engine.begin() as conn:
         if a.cmd == "legacy-list":
@@ -104,6 +113,10 @@ async def main() -> None:
                     sys.exit(f"No account {a.email}.")
                 await conn.execute(text("UPDATE users SET role_id = :r WHERE email = :e"), {"r": role_id, "e": a.email})
                 print(f"{a.email} is now {a.role}")
+        elif a.cmd == "legacy-set-password":
+            n = (await conn.execute(text("UPDATE users SET hashed_password = :h WHERE email = :e"),
+                                    {"h": _hash(_password()), "e": a.email})).rowcount
+            print(f"{a.email}: {'password changed' if n else 'not found'}")
         elif a.cmd in ("legacy-deactivate", "legacy-activate"):
             n = (await conn.execute(text("UPDATE users SET is_active = :v WHERE email = :e"),
                                     {"v": a.cmd == "legacy-activate", "e": a.email})).rowcount

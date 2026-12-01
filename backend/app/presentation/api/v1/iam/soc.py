@@ -154,6 +154,47 @@ async def get_alert(alert_id: int, op: Operator = Depends(analyst), rt: IamRunti
         return {**alert_dict(a, list(acts)), "incident_id": links.get(a.id)}
 
 
+@router.get("/alerts/{alert_id}/explanation")
+async def explain_alert(alert_id: int, op: Operator = Depends(analyst), rt: IamRuntime = Depends(get_runtime)):
+    """Explainability for one SOC alert: the per-model scores the alert carries, plus (when the alert came from a
+    scored session) that session's SHAP features, graph relationships and grounded explanation from the detection
+    pipeline's own outputs. Read-only; nothing is recomputed or invented."""
+    async with rt.container.read() as s:
+        a = await s.get(SocAlert, alert_id)
+        if a is None:
+            raise NotFound(f"Unknown alert {alert_id}")
+        feats = a.features if isinstance(a.features, dict) else {}
+        ext = a.ext_id or ""
+    session_id = feats.get("source_session_id") or ext
+    out: dict[str, Any] = {"alert_id": alert_id, "session_id": None, "available": False,
+                           "model_scores": feats.get("scores") or {}, "model_flags": feats.get("flags") or {},
+                           "session": feats.get("session") or {}, "shap": [], "graph": {}, "behaviour": {},
+                           "explanation": "", "reason": ""}
+    if not session_id:
+        out["reason"] = "This alert was not produced from a model-scored session."
+        return out
+    from backend.app.presentation.api.dependencies import get_alert_repository
+    repo = await asyncio.to_thread(get_alert_repository)          # cached singleton; first call loads the data
+    ctx = await repo.get_alert_context(session_id)
+    if ctx is None:
+        out["reason"] = ("This alert came from a rule-based scenario (for example a login or access rule), "
+                         "not from a model-scored session, so there are no SHAP values for it.")
+        return out
+    expl = await repo.get_alert_explanation(session_id)
+    out.update({
+        "session_id": session_id, "available": True,
+        "model_scores": out["model_scores"] or ctx.model_scores.model_dump(),
+        "shap": [f.model_dump() for f in ctx.shap_evidence.top_features],
+        "graph": ctx.graph_evidence.relationships.model_dump()
+        if ctx.graph_evidence and ctx.graph_evidence.relationships else {},
+        "behaviour": ctx.behavioral_evidence.model_dump() if ctx.behavioral_evidence else {},
+        "explanation": expl.grounded_explanation if expl else "",
+        "risk_level": expl.risk_level if expl else None,
+        "final_risk_score": expl.final_risk_score if expl else None,
+    })
+    return out
+
+
 # ----------------------------------------------------------------------- actions
 async def _resolve_target(rt: IamRuntime, s, body: ActionBody) -> str:
     if body.user_id:

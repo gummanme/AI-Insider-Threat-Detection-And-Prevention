@@ -50,6 +50,19 @@ class Settings(BaseSettings):
     SOC_WS_AUTH_TIMEOUT_SECONDS: float = 5.0
     SOC_WS_RECHECK_SECONDS: float = 30.0
     SOC_WS_EXTRA_ORIGINS: str = ""
+    # SOC operator MFA (Phase D3.3). D3.3a adds the foundations only: SOC_MFA_REQUIRED is not enforced yet.
+    # SOC_MFA_ENCRYPTION_KEY: AES-256-GCM key for TOTP secrets, "<id>:<base64url 32 bytes>". Environment only; separate
+    # from SECRET_KEY; never in Git or the database. SOC_MFA_PREVIOUS_KEYS: older keys, comma separated, decrypt-only.
+    SOC_MFA_REQUIRED: bool = False
+    SOC_MFA_ENCRYPTION_KEY: str = ""
+    SOC_MFA_PREVIOUS_KEYS: str = ""
+    SOC_MFA_ISSUER: str = "AI-ITDPS SOC"
+    SOC_MFA_CHALLENGE_SECONDS: int = 300          # password accepted -> code must follow within this time
+    SOC_MFA_CHALLENGE_MAX_ATTEMPTS: int = 5       # wrong codes allowed per challenge
+    SOC_MFA_PENDING_SECONDS: int = 600            # enrollment started -> must be confirmed within this time
+    SOC_MFA_ENROLLMENT_HOURS: int = 24            # admin-issued enrollment code lifetime
+    SOC_MFA_RECOVERY_CODES: int = 10
+    SOC_SESSION_MAX_HOURS: float = 12.0           # absolute SOC session lifetime (enforced from D3.3b)
 
     # --- IAM / automated prevention layer ---
     REDIS_URL: str = "redis://localhost:6379/0"
@@ -96,6 +109,17 @@ class Settings(BaseSettings):
         return v
 
     @model_validator(mode="after")
+    def validate_soc_mfa_key(self) -> "Settings":
+        """A configured MFA key must be well formed and independent of SECRET_KEY (checked without logging it)."""
+        if self.SOC_MFA_ENCRYPTION_KEY or self.SOC_MFA_PREVIOUS_KEYS:
+            from backend.app.infrastructure.security.mfa_crypto import MfaCryptoError, MfaKeyring
+            try:
+                MfaKeyring(self.SOC_MFA_ENCRYPTION_KEY, self.SOC_MFA_PREVIOUS_KEYS, secret_key=self.SECRET_KEY)
+            except MfaCryptoError as exc:
+                raise ValueError(f"SOC_MFA_ENCRYPTION_KEY / SOC_MFA_PREVIOUS_KEYS: {exc}") from None
+        return self
+
+    @model_validator(mode="after")
     def validate_production_settings(self) -> "Settings":
         """
         Enforce security requirements when running in production.
@@ -123,6 +147,8 @@ class Settings(BaseSettings):
                     raise ValueError(f"{name} must be changed from its demo default in production.")
             if self.IAM_DEMO_ENDPOINTS or self.IAM_FAKE_REDIS or self.SOC_DEMO_AUTOLOGIN:
                 raise ValueError("IAM_DEMO_ENDPOINTS, IAM_FAKE_REDIS and SOC_DEMO_AUTOLOGIN must be false in production.")
+            if not self.SOC_MFA_ENCRYPTION_KEY:
+                raise ValueError("SOC_MFA_ENCRYPTION_KEY must be set in production (SOC operator MFA).")
         return self
 
 

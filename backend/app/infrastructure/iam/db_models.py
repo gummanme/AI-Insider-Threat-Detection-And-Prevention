@@ -417,3 +417,63 @@ class RiskHistory(Base):
         Index("ix_risk_history_user_ts", "user_id", "ts"),
         Index("ux_risk_history_alert_cause", "alert_id", "cause", unique=True),
     )
+
+
+# ------------------------------------------------------------------------------------------ SOC operator MFA (D3.3)
+class SocOperatorMfa(Base):
+    """One row per SOC operator that has (or had) a TOTP authenticator.
+
+    The secret is stored ONLY encrypted (AES-256-GCM, key from the environment, bound to the operator); `secret_kid`
+    names the key. `last_used_step` is the newest 30-second TOTP step accepted: a code for that step or an older one is
+    refused, so a code cannot be replayed. An admin reset clears the secret (row kept, reset_at/reset_by recorded)."""
+    __tablename__ = "soc_operator_mfa"
+
+    username: Mapped[str] = mapped_column(String(64), ForeignKey("soc_operators.username"), primary_key=True)
+    secret_kid: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    secret_enc: Mapped[str | None] = mapped_column(String(512), nullable=True)      # base64url(nonce || ct || tag)
+    enrolled_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    last_used_step: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    reset_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    reset_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class SocRecoveryCode(Base):
+    """Single-use recovery codes. Only a keyed hash is stored; the code is shown once when the batch is created.
+    A new batch revokes the previous one (revoked_at); a use sets used_at with a conditional update (race safe)."""
+    __tablename__ = "soc_recovery_codes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    username: Mapped[str] = mapped_column(String(64), ForeignKey("soc_operators.username"))
+    batch: Mapped[str] = mapped_column(String(32))
+    code_kid: Mapped[str] = mapped_column(String(16))
+    code_hash: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    __table_args__ = (
+        Index("ix_soc_recovery_codes_username", "username"),
+        Index("ux_soc_recovery_codes_hash", "username", "code_hash", unique=True),
+    )
+
+
+class SocMfaEnrollment(Base):
+    """Admin-issued, one-time enrollment codes. Bound to one operator, time-limited, stored as a keyed hash.
+    Issuing a new code revokes the operator's unused ones; enrollment marks the code used (conditional update)."""
+    __tablename__ = "soc_mfa_enrollments"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    username: Mapped[str] = mapped_column(String(64), ForeignKey("soc_operators.username"))
+    token_kid: Mapped[str] = mapped_column(String(16))
+    token_hash: Mapped[str] = mapped_column(String(64))
+    issued_by: Mapped[str] = mapped_column(String(64))
+    issued_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    __table_args__ = (
+        Index("ix_soc_mfa_enrollments_username", "username"),
+        Index("ux_soc_mfa_enrollments_hash", "token_hash", unique=True),
+    )

@@ -63,6 +63,7 @@ EXPECTED_ROUTE_ROLES = {
     ("PUT", "/api/v1/soc/policy"): "admin", ("GET", "/api/v1/soc/risk/{user_id}/history"): "analyst",
     ("GET", "/api/v1/soc/stats"): "analyst", ("WS", "/api/v1/soc/ws"): "ws-ticket",
     ("POST", "/api/v1/soc/ws-ticket"): "analyst",                       # D3.2
+    ("GET", "/api/v1/soc/alerts/{alert_id}/explanation"): "analyst",    # alert explainability in the console
 }
 
 
@@ -93,7 +94,7 @@ def current_route_roles() -> dict[tuple[str, str], str]:
 
 def test_route_inventory_and_required_roles_are_unchanged():
     current = current_route_roles()
-    assert len(EXPECTED_ROUTE_ROLES) == 72          # 70 at D3.0 + soc/auth/logout (D3.1) + soc/ws-ticket (D3.2)
+    assert len(EXPECTED_ROUTE_ROLES) == 73          # 70 at D3.0 + logout (D3.1) + ws-ticket (D3.2) + alert explanation
     added = sorted(set(current) - set(EXPECTED_ROUTE_ROLES))
     removed = sorted(set(EXPECTED_ROUTE_ROLES) - set(current))
     changed = sorted(k for k in set(current) & set(EXPECTED_ROUTE_ROLES) if current[k] != EXPECTED_ROUTE_ROLES[k])

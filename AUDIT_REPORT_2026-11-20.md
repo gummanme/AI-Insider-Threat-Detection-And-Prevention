@@ -1,4 +1,5 @@
-# AI-ITDPS technical audit (20 November 2026)
++
+-+AI-ITDPS technical audit (20 November 2026)
 
 Evidence-based audit of the code as it is on disk and of the running Docker stack. Every finding is marked by how
 it was established:

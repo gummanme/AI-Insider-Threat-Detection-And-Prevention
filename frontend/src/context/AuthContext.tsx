@@ -12,42 +12,16 @@
  *   Wrap your app root with <AuthProvider> and consume with useAuth().
  */
 import React, {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useState,
 } from 'react';
 import { authService } from '../services/api';
+import AuthContext, { type AuthUser } from './auth-context';
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
-
-export interface AuthUser {
-  id: string;
-  email: string;
-  is_active: boolean;
-  role?: {
-    id: string;
-    name: string;
-    description?: string;
-  } | null;
-}
-
-interface AuthContextValue {
-  user: AuthUser | null;
-  isLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string) => Promise<void>;
-  logout: () => void;
-}
-
-// ---------------------------------------------------------------------------
-// Context
-// ---------------------------------------------------------------------------
-
-const AuthContext = createContext<AuthContextValue | null>(null);
 
 // ---------------------------------------------------------------------------
 // Provider
@@ -115,21 +89,3 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     </AuthContext.Provider>
   );
 }
-
-// ---------------------------------------------------------------------------
-// Hook
-// ---------------------------------------------------------------------------
-
-/**
- * Returns the current auth context value.
- * Must be used inside an <AuthProvider> tree.
- */
-export function useAuth(): AuthContextValue {
-  const ctx = useContext(AuthContext);
-  if (!ctx) {
-    throw new Error('useAuth() must be used within an <AuthProvider>');
-  }
-  return ctx;
-}
-
-export default AuthContext;

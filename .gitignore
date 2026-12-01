@@ -82,6 +82,7 @@ datasets/iam/export/
 !backend/alembic/versions/0004_detection_shadow.py
 !backend/alembic/versions/0005_incidents.py
 !backend/alembic/versions/0006_risk_history.py
+!backend/alembic/versions/0007_soc_mfa.py
 # Data and large regenerable outputs (CERT data is licensed and ~1 GB; scores/labels are rebuilt by eval/*.py)
 datasets/
 results/scores/

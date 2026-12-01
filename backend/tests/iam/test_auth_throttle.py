@@ -1,4 +1,6 @@
 """Attempt limits on employee sign-in, MFA codes and SOC sign-in (Phase A, audit finding S1)."""
+from datetime import datetime, timedelta, timezone
+
 import pyotp
 import pytest
 
@@ -12,7 +14,8 @@ MAX = base_settings.AUTH_MAX_FAILURES
 async def _login(client, user, password, **extra):
     body = {"user_id": user, "password": password, "device_id": f"PC-{user}", "ip": ""}
     body.update(extra)
-    return await client.post("/api/v1/iam/auth/login", json=body)
+    # a timestamp override is only accepted from the service caller (simulated apps / replay)
+    return await client.post("/api/v1/iam/auth/login", json=body, headers=SERVICE if "timestamp" in extra else None)
 
 
 @pytest.mark.asyncio
@@ -54,8 +57,14 @@ async def test_trusted_service_login_is_not_throttled(client):
 @pytest.mark.asyncio
 async def test_mfa_codes_cannot_be_guessed_repeatedly(client):
     # an unknown device + new country forces a step-up challenge
+    # Fixed working-hours time (latest Wednesday 18:00 UTC = 10:00 in Seattle) so the off-hours signal does not
+    # push the login past step-up into "hold" when the suite runs in the evening.
+    now = datetime.now(timezone.utc)
+    wed = (now - timedelta(days=(now.weekday() - 2) % 7)).replace(hour=18, minute=0, second=0, microsecond=0)
+    if wed > now:
+        wed -= timedelta(days=7)
     first = await _login(client, "ALI0001", PASSWORD, device_id="PC-UNKNOWN", ip="203.0.113.10",
-                         country="Nigeria", city="Lagos", lat=6.5244, lon=3.3792)
+                         country="Nigeria", city="Lagos", lat=6.5244, lon=3.3792, timestamp=wed.isoformat())
     assert first.status_code == 200 and first.json()["status"] == "mfa_required", first.text
     login_id = first.json()["login_id"]
     secret = derive_totp_secret(base_settings.SECRET_KEY, "ALI0001")

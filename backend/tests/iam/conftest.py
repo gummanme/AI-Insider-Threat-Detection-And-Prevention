@@ -18,6 +18,7 @@ from backend.app.infrastructure.iam.container import IamContainer
 from backend.app.infrastructure.iam.db_models import Device, OrgUser, SocOperator, UserBaseline
 from backend.app.infrastructure.iam.policy_loader import PolicyStore
 from backend.app.infrastructure.iam.runtime import IamRuntime
+from backend.app.infrastructure.security.mfa_crypto import generate_key
 from backend.app.main import app
 
 POLICY_DIR = Path(__file__).resolve().parents[2] / "app" / "policies"
@@ -60,7 +61,10 @@ async def rt(tmp_path):
         shutil.copy(POLICY_DIR / name, policy_dir / name)
     policies = PolicyStore(str(policy_dir / "response_policy.yaml"), str(policy_dir / "authz_policy.yaml"))
 
-    settings = base_settings.model_copy(update={"SERVICE_API_KEY": SERVICE_KEY, "ENV": "test"})
+    # D3.3: tests always use a throwaway MFA key, never the real one from .env.
+    settings = base_settings.model_copy(update={"SERVICE_API_KEY": SERVICE_KEY, "ENV": "test",
+                                                "SOC_MFA_ENCRYPTION_KEY": generate_key("t1"),
+                                                "SOC_MFA_PREVIOUS_KEYS": ""})
     redis = fakeredis.FakeAsyncRedis()
     container = IamContainer(session_factory=factory, redis=redis, policies=policies, settings=settings)
     runtime = IamRuntime.build(container)
